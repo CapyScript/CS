@@ -47,15 +47,15 @@ header select{border-color:#d9d9de!important}
 #theme{display:none}
 #os{background:url(icon.png) center/min(26vmin,220px) no-repeat,linear-gradient(150deg,#3a070b,#17171a 70%)}
 .os-desk{gap:6px}
-.os-icon i{background:#fff;box-shadow:0 4px 14px #0006;border-radius:12px!important}
+.os-icon i{background:#fff;box-shadow:0 4px 14px #0006;border-radius:0!important}
 .os-icon svg{width:30px;height:30px;fill:none;stroke:#c8101a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #os .os-icon span{font-weight:500}
-.os-win{box-shadow:0 18px 50px #0008;border-radius:8px!important}
+.os-win{box-shadow:0 18px 50px #0008;border-radius:0!important}
 .os-win header{background:#f6f6f7!important;border-bottom:1px solid #d9d9de!important;color:#1a1a1d}
 .os-win header b{font:600 13px "Segoe UI",system-ui,sans-serif}
 #os .os-win header button{border-color:transparent;background:transparent;color:#1a1a1d}
 .os-bar{border-top:1px solid #d9d9de}
-#os button{border-color:#d9d9de;color:#1a1a1d;border-radius:6px!important}
+#os button{border-color:#d9d9de;color:#1a1a1d;border-radius:0!important}
 #os button:hover{border-color:#c8101a;color:#c8101a}
 #os .os-icon{border-color:transparent;color:#fff}#os .os-icon:hover{color:#fff;background:#ffffff1a}
 .os-list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px}
@@ -85,3 +85,5 @@ header .g:hover,#bar button:hover{border-color:#c8101a!important;background:#fff
 .br-bar{display:flex;gap:4px}.br-bar input{flex:1;font:14px "Segoe UI",system-ui,sans-serif!important}
 .br-view{flex:1;min-height:0;display:flex;border:1px solid #d9d9de}
 .br-home{flex:1;min-height:0;width:100%;border:1px solid #d9d9de}.br-home[hidden]{display:none}
+
+*,*::before,*::after{border-radius:0!important}

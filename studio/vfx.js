@@ -50,11 +50,11 @@ CMDS.push('vfx','wind');
 /* maker panel */
 const css=document.createElement('style');css.textContent=`
 #modeSel{font-weight:600}
-#vfxPop{position:fixed;z-index:50;right:12px;top:64px;width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 80px);overflow:auto;background:var(--pn);color:var(--tx);border:1px solid var(--bd);border-radius:16px;padding:16px;box-shadow:0 20px 50px #0004}
+#vfxPop{position:fixed;z-index:50;right:12px;top:64px;width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 80px);overflow:auto;background:var(--pn);color:var(--tx);border:1px solid var(--bd);border-radius:0;padding:16px;box-shadow:0 20px 50px #0004}
 #vfxPop[hidden]{display:none}#vfxPop label{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:7px 0}
-#vfxPop :is(input,select){width:165px;padding:5px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+#vfxPop :is(input,select){width:165px;padding:5px;border:1px solid var(--bd);border-radius:0;background:var(--bg);color:var(--tx)}
 #vfxPop button{margin:6px 6px 0 0}#view canvas{display:block}#view{box-shadow:inset 0 0 0 1px #0002}
-button,select{border-radius:9px}:focus-visible{outline:3px solid var(--ac);outline-offset:2px}`;document.head.append(css);
+button,select{border-radius:0}:focus-visible{outline:3px solid var(--ac);outline-offset:2px}`;document.head.append(css);
 const pop=document.createElement('div');pop.id='vfxPop';pop.hidden=true;
 const field=(t,id,h)=>`<label>${t}${h||`<input id="v_${id}" type="number" step="0.1">`}</label>`;
 pop.innerHTML='<h3>Make a VFX</h3>'+field('Name','name','<input id="v_name" placeholder="star_trail">')+field('Image','img','<input id="v_img" type="file" accept="image/*">')+

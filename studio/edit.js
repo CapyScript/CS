@@ -111,9 +111,9 @@ if(!window.CapyAndroid&&location.protocol.startsWith('http')&&location.hostname!
 const pad=document.getElementById('mobilePad');pad.textContent='';
 const css=document.createElement('style');css.textContent=`
 @media(hover:none),(pointer:coarse){#mobilePad{display:block!important;position:absolute;inset:auto 0 0 0;height:150px;pointer-events:none;background:none;border:0;padding:0}}
-#stick,#jump{position:absolute;bottom:18px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:50%!important}
+#stick,#jump{position:absolute;bottom:18px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:0!important}
 #stick{left:22px;width:120px;height:120px;background:#0004;border:2px solid #fff9}
-#knob{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%!important;background:#fffd;box-shadow:0 2px 8px #0006;pointer-events:none}
+#knob{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:0!important;background:#fffd;box-shadow:0 2px 8px #0006;pointer-events:none}
 #mobilePad #jump{right:24px;bottom:34px;width:82px;height:82px;font-size:15px;color:#fff}`;document.head.append(css);
 const make=(tag,id,parent,text)=>{const n=document.createElement(tag);n.id=id;if(text)n.textContent=text;parent.append(n);return n};
 const base=make('div','stick',pad),knob=make('div','knob',base),jump=make('button','jump',pad,'Jump');base.setAttribute('aria-label','Move');

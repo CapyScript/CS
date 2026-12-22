@@ -2,9 +2,9 @@
 (()=>{
 const $=i=>document.getElementById(i);
 const css=document.createElement('style');css.textContent=`
-html body :is(header button,header select,#bar button,#bar select,#modes button,#tools button,#tools span,#ws button,#ws input,#ws select,#snd button,#snd input,#bpal button,.blk,#pal button,.brow input,.brow select,#snd>div,#previewPane,#cmdPane){border-radius:9px!important}
+html body :is(header button,header select,#bar button,#bar select,#modes button,#tools button,#tools span,#ws button,#ws input,#ws select,#snd button,#snd input,#bpal button,.blk,#pal button,.brow input,.brow select,#snd>div,#previewPane,#cmdPane){border-radius:0!important}
 header{box-shadow:0 2px 10px #0000001a;position:relative;z-index:2}#run::before{content:"▶ "}
-#bar{background:var(--bg)}#tools{background:color-mix(in srgb,var(--pn),transparent 25%);padding:4px;border-radius:12px!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#bar{background:var(--bg)}#tools{background:color-mix(in srgb,var(--pn),transparent 25%);padding:4px;border-radius:0!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #tools button{box-shadow:none}@media(min-width:761px){header{column-gap:4px}html body header button{padding:7px 4px}html body header select{max-width:120px}}#code{tab-size:2}`;document.head.append(css);
 
 /* physics: moving platforms carry riders; jumps forgive a slightly early or late press */
