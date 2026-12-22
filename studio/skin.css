@@ -1,0 +1,87 @@
+/* header: solid red with white controls */
+header{background:#c8101a!important;border-bottom:4px solid #7a0006!important;padding:10px 16px!important}
+header h1{color:#fff!important;font-size:18px!important}
+header{gap:8px!important}
+header img{background:#fff;padding:3px}
+header .g,header label{color:#fff!important;border-color:#ffffff66!important;background:transparent}
+header .g:hover{background:#fff!important;color:#c8101a!important}
+header select{border-color:#fff}
+#run{background:#fff!important;color:#c8101a!important;border-color:#fff!important;padding:7px 22px!important}
+#theme{display:none}
+#bar{background:#fff;box-shadow:0 2px 8px #0000000f;position:relative;z-index:2}
+#lesson{border-left:5px solid var(--ac);padding:12px 14px!important}
+#pal{gap:6px!important;padding:8px 10px!important}
+#log{border-top:3px solid var(--ac)!important}
+#previewPane,#modelPane,#cmdPane,#tut,#fixPop,#hey,#conv{box-shadow:0 16px 40px #2a040640!important}
+/* CapyOS */
+#os{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:#a50d16 url(icon.png) center/min(42vmin,380px) no-repeat}
+.os-desk{flex:1;position:relative;display:flex;flex-direction:column;flex-wrap:wrap;align-content:flex-start;gap:10px;padding:16px;overflow:hidden}
+#os button{font:14px Graduate,serif;background:#fff;color:#c8101a;border:1px solid #c8101a;padding:6px 10px}
+#os .os-icon{width:96px;display:flex;flex-direction:column;align-items:center;gap:6px;background:transparent;border-color:transparent;color:#fff}
+#os .os-icon:hover{background:#ffffff26}
+.os-icon i{width:56px;height:56px;display:grid;place-items:center;background:#fff;color:#c8101a;font:28px Graduate,serif;box-shadow:5px 5px 0 #5c0208}
+.os-win{position:absolute;display:flex;flex-direction:column;background:#fff;color:#1a1a1d;box-shadow:10px 10px 0 #0004;resize:both;overflow:hidden;min-width:240px;min-height:180px;max-width:100%;max-height:100%}
+.os-win header{display:flex;flex-wrap:nowrap;gap:4px;padding:5px 6px 5px 12px!important;cursor:move;touch-action:none;color:#fff;animation:none}
+.os-win header b{flex:1;font:400 15px Graduate,serif}
+#os .os-win header button{padding:1px 9px}
+.os-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px}
+.os-body textarea,.os-body input{font:15px/1.5 ui-monospace,monospace;border:1px solid #d9d9de;padding:8px;background:#f6f6f7;color:#1a1a1d;min-width:0}
+.os-body textarea{flex:1;resize:none}
+.os-keys{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.os-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.os-paint,.os-snake{flex:1;min-height:0;width:100%;object-fit:contain;border:1px solid #d9d9de;touch-action:none}
+.os-paint{object-fit:fill;cursor:crosshair}
+.os-big{flex:1;display:grid;place-items:center;font:40px Graduate,serif;color:#c8101a}
+.os-bar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#fff;border-top:4px solid #7a0006}
+.os-tasks{flex:1;display:flex;gap:6px;overflow:auto}
+.os-clock{font:15px Graduate,serif;color:#c8101a}
+/* ===== professional pass ===== */
+body,button,input,select{font-family:"Segoe UI",Inter,system-ui,sans-serif}
+header button,#bar label,#pal b,summary,#os button{font:600 13px "Segoe UI",Inter,system-ui,sans-serif!important;letter-spacing:0}
+header{background:#fff!important;border-bottom:2px solid #c8101a!important;padding:9px 16px!important}
+header h1{color:#1a1a1d!important}header img{padding:0}
+header .g,header label{color:#1a1a1d!important;border-color:transparent!important}
+header .g:hover{background:#fbecee!important;color:#c8101a!important}
+header select{border-color:#d9d9de!important}
+#run{background:#c8101a!important;color:#fff!important;border-color:#c8101a!important}
+#theme{display:none}
+#os{background:url(icon.png) center/min(26vmin,220px) no-repeat,linear-gradient(150deg,#3a070b,#17171a 70%)}
+.os-desk{gap:6px}
+.os-icon i{background:#fff;box-shadow:0 4px 14px #0006;border-radius:12px!important}
+.os-icon svg{width:30px;height:30px;fill:none;stroke:#c8101a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#os .os-icon span{font-weight:500}
+.os-win{box-shadow:0 18px 50px #0008;border-radius:8px!important}
+.os-win header{background:#f6f6f7!important;border-bottom:1px solid #d9d9de!important;color:#1a1a1d}
+.os-win header b{font:600 13px "Segoe UI",system-ui,sans-serif}
+#os .os-win header button{border-color:transparent;background:transparent;color:#1a1a1d}
+.os-bar{border-top:1px solid #d9d9de}
+#os button{border-color:#d9d9de;color:#1a1a1d;border-radius:6px!important}
+#os button:hover{border-color:#c8101a;color:#c8101a}
+#os .os-icon{border-color:transparent;color:#fff}#os .os-icon:hover{color:#fff;background:#ffffff1a}
+.os-list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.os-list label,.os-item{display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid #ececef}
+.os-item div,.os-list label span{flex:1}.os-item small{display:block;color:#66666e}.done{text-decoration:line-through;color:#66666e}
+.os-ttt{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:6px}
+#os .os-ttt button{font-size:32px!important}
+.toast{position:fixed;right:18px;bottom:60px;z-index:90;background:#fff;color:#1a1a1d;border-left:4px solid #c8101a;box-shadow:0 8px 30px #0004;padding:12px 18px}
+
+/* ===== sharp pass: square corners, hairlines, no soft shadows ===== */
+*:not(#hud *),*:not(#hud *)::before,*:not(#hud *)::after{border-radius:0!important}
+header{border-bottom:1px solid #1a1a1d!important;box-shadow:inset 0 3px 0 #c8101a;padding:11px 16px 8px!important}
+header h1{font:700 15px "Segoe UI",system-ui,sans-serif!important}
+header button,header select,#bar button,#bar select{height:30px;line-height:1;border:1px solid #c9c9cf!important}
+header .g:hover,#bar button:hover{border-color:#c8101a!important;background:#fff!important;color:#c8101a!important}
+#run{min-width:92px;background:#c8101a!important;border-color:#c8101a!important}
+#run:hover{background:#9b0c14!important}
+#bar{box-shadow:none;border-bottom:1px solid #d9d9de;gap:6px}
+#lesson{border-left-width:3px}
+#pal{border-block:1px solid #d9d9de}
+#log{border-top:1px solid #1a1a1d!important}
+#view{border-left:1px solid #1a1a1d}
+#previewPane,#modelPane,#cmdPane,#tut,#fixPop,#hey,#conv,.os-win,.toast{border:1px solid #1a1a1d!important;box-shadow:none!important}
+.os-icon i{box-shadow:none}
+#codeWrap{background:#fff}
+#hl .l1{background:transparent!important}
+.br-bar{display:flex;gap:4px}.br-bar input{flex:1;font:14px "Segoe UI",system-ui,sans-serif!important}
+.br-view{flex:1;min-height:0;display:flex;border:1px solid #d9d9de}
+.br-home{flex:1;min-height:0;width:100%;border:1px solid #d9d9de}.br-home[hidden]{display:none}
