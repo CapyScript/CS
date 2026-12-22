@@ -199,11 +199,13 @@ function workshop(){if(ws){ws.hidden=false;return}
   const r=new T.WebGLRenderer({antialias:true}),sc=new T.Scene(),cm=new T.PerspectiveCamera(50,1,.1,500),ray=new T.Raycaster();r.setPixelRatio(Math.min(devicePixelRatio||1,2));box.append(r.domElement);
   sc.background=new T.Color('#3b3d42');sc.add(new T.HemisphereLight(0xffffff,0x555560,1.6),new T.GridHelper(20,20,'#888','#666'));
   const sun_=new T.DirectionalLight(0xffffff,1.2);sun_.position.set(4,8,6);sc.add(sun_);
-  const dots=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({size:7,sizeAttenuation:false,vertexColors:true,depthTest:true}));sc.add(dots);
+  const ring=document.createElement('canvas');ring.width=ring.height=64;{const x=ring.getContext('2d');x.fillStyle='#fff';x.strokeStyle='#222';x.lineWidth=8;x.beginPath();x.arc(32,32,27,0,7);x.fill();x.stroke()}
+  const dots=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({size:12*Math.min(devicePixelRatio||1,2),sizeAttenuation:false,vertexColors:true,map:new T.CanvasTexture(ring),alphaTest:.5}));sc.add(dots);let showDots=true;
+  const plane=new T.LineSegments(new T.EdgesGeometry(new T.PlaneGeometry(6,6).rotateY(Math.PI/2).translate(0,2,0)),new T.LineBasicMaterial({color:'#ff5a5a'}));plane.visible=false;sc.add(plane);
   let parts=[],cur=null,tool='orbit',yaw=.7,pitch=.5,far=9,undo=[],redo=[],mirror=false,wire=false,axis=-1,sel=new Set(),down=null;
   const say=t=>msg.textContent=t;
   const info=()=>{stat.textContent=cur?`Points ${cur.p.length/3} | Faces ${cur.i.length/3} | Divided ${cur.lv||0}x | Selected ${sel.size}`:'No part'};
-  const marks=()=>{dots.visible=!!cur&&(tool==='points'||wire);info();if(!cur)return;const g=dots.geometry,c=[];for(let v=0;v<cur.p.length/3;v++)c.push(...(sel.has(v)?[1,.75,0]:[.05,.05,.05]));g.dispose();dots.geometry=new T.BufferGeometry();dots.geometry.setAttribute('position',new T.Float32BufferAttribute(cur.p,3));dots.geometry.setAttribute('color',new T.Float32BufferAttribute(c,3))};
+  const marks=()=>{dots.visible=!!cur&&showDots;plane.visible=mirror;info();if(!cur)return;const g=dots.geometry,c=[];for(let v=0;v<cur.p.length/3;v++)c.push(...(sel.has(v)?[1,1,1]:[1,.22,0]));g.dispose();dots.geometry=new T.BufferGeometry();dots.geometry.setAttribute('position',new T.Float32BufferAttribute(cur.p,3));dots.geometry.setAttribute('color',new T.Float32BufferAttribute(c,3))};
   const render=()=>{if(ws.hidden)return;const w=box.clientWidth,h=box.clientHeight;r.setSize(w,h);cm.aspect=w/h;cm.updateProjectionMatrix();
     cm.position.set(far*Math.sin(yaw)*Math.cos(pitch),far*Math.sin(pitch)+1,far*Math.cos(yaw)*Math.cos(pitch));cm.lookAt(0,1,0);marks();r.render(sc,cm)};
   new ResizeObserver(render).observe(box);
@@ -220,7 +222,15 @@ function workshop(){if(ws){ws.hidden=false;return}
 
   btn(top,'Undo',()=>back(undo,redo));btn(top,'Redo',()=>back(redo,undo));
   const wb=btn(top,'Wireframe',()=>{wire=!wire;wb.classList.toggle('on',wire);parts.forEach(m=>m.mesh.material.wireframe=wire);render()});
-  const mb_=btn(top,'Mirror X',()=>{mirror=!mirror;mb_.classList.toggle('on',mirror)});
+  const mb_=btn(top,'Mirror',()=>{mirror=!mirror;mb_.classList.toggle('on',mirror);render()});
+  const pb=btn(top,'Points',()=>{showDots=!showDots;pb.classList.toggle('on',showDots);render()});pb.classList.add('on');
+  /* for each edited point, the matching point on the other side of the red frame */
+  const pairs=ids=>{if(!mirror)return[];const at=new Map(),key=(x,y,z)=>[x,y,z].map(v=>Math.round(v*50)).join(),out=[],own=new Set(ids);
+    for(let v=0;v<cur.p.length/3;v++)at.set(key(cur.p[v*3],cur.p[v*3+1],cur.p[v*3+2]),v);
+    for(const v of own){const o=at.get(key(-cur.p[v*3],cur.p[v*3+1],cur.p[v*3+2]));if(o!=null&&(o===v||!own.has(o)))out.push([v,o])}return out};
+  const reflect=list=>{for(const[v,o]of list){if(v===o)cur.p[v*3]=0;else{cur.p[o*3]=-cur.p[v*3];cur.p[o*3+1]=cur.p[v*3+1];cur.p[o*3+2]=cur.p[v*3+2]}}};
+  const twin=f=>{const mid=t=>[0,1,2].map(j=>(cur.p[cur.i[t*3]*3+j]+cur.p[cur.i[t*3+1]*3+j]+cur.p[cur.i[t*3+2]*3+j])/3),[x,y,z]=mid(f);
+    for(let t=0;t<cur.i.length/3;t++){const q=mid(t);if(t!==f&&Math.hypot(q[0]+x,q[1]-y,q[2]-z)<.02)return t}return -1};
   const ab=btn(top,'Axis: free',()=>{axis=axis>1?-1:axis+1;ab.textContent='Axis: '+(['X','Y','Z'][axis]||'free')});
   btn(top,'Close',()=>{ws.hidden=true});const stat=el('b','',top),msg=el('span','',top);
 
@@ -234,9 +244,10 @@ function workshop(){if(ws){ws.hidden=false;return}
   btn(g,'Divide',()=>{if(!cur)return;snap();let n=0;while(n<+cuts.value&&cur.i.length*4<=240000){divide();n++}refresh(cur);render();say(n<+cuts.value?'Stopped at the detail limit.':'Divided '+n+'x')});
   btn(g,'Flat / smooth',()=>{if(cur){snap();cur.f=cur.f?0:1;refresh(cur);render()}});
   btn(g,'Duplicate',()=>{if(!cur)return;snap();const d=data()[parts.indexOf(cur)];d.p=d.p.map((v,i)=>i%3?v:v+1);sel.clear();cur=addPart(d);render()});
+  btn(g,'Mirror copy',()=>{if(!cur)return;snap();const d=data()[parts.indexOf(cur)];d.p=d.p.map((v,i)=>i%3?v:-v);for(let t=0;t<d.i.length;t+=3)[d.i[t+1],d.i[t+2]]=[d.i[t+2],d.i[t+1]];sel.clear();cur=addPart(d);render()});
   btn(g,'Delete part',()=>{if(cur){snap();load(data().filter((d,i)=>parts[i]!==cur))}});
   const each=fn=>{if(!cur)return;snap();const ids=sel.size?[...sel]:[...Array(cur.p.length/3).keys()],c=[0,0,0];for(const v of ids)for(let j=0;j<3;j++)c[j]+=cur.p[v*3+j]/ids.length;
-    for(const v of ids){const q=[0,1,2].map(j=>cur.p[v*3+j]-c[j]),o=fn(q);for(let j=0;j<3;j++)cur.p[v*3+j]=c[j]+o[j]}refresh(cur);render()};
+    const pr=pairs(ids);for(const v of ids){const q=[0,1,2].map(j=>cur.p[v*3+j]-c[j]),o=fn(q);for(let j=0;j<3;j++)cur.p[v*3+j]=c[j]+o[j]}reflect(pr);refresh(cur);render()};
   g=group('Shape (selected points, or whole part)');
   for(const[t,s]of[['Bigger',[1.1,1.1,1.1]],['Smaller',[.9,.9,.9]],['Wider',[1.15,1,1]],['Taller',[1,1.15,1]],['Deeper',[1,1,1.15]]])btn(g,t,()=>each(q=>q.map((v,j)=>v*s[j])));
   btn(g,'Turn 15°',()=>each(([x,y,z])=>[x*.966+z*.259,y,z*.966-x*.259]));
@@ -268,7 +279,7 @@ function workshop(){if(ws){ws.hidden=false;return}
     const copy=new Map(),up=v=>{if(!copy.has(v)){copy.set(v,cur.p.length/3);for(const s of[cur.p,cur.c])s.push(s[v*3],s[v*3+1],s[v*3+2])}return copy.get(v)},walls=[];
     for(const t of face)for(const[a,b]of edges(t))if(by.get(key(a,b)).filter(o=>face.has(o)).length===1)walls.push(a,b,up(b),a,up(b),up(a));
     for(const t of face)for(let j=0;j<3;j++)I[t+j]=up(I[t+j]);for(const v of walls)I.push(v);
-    const ids=[...copy.values()];for(const v of ids)for(let j=0;j<3;j++)cur.p[v*3+j]+=n.getComponent(j)*.3;refresh(cur);return{ids,n}}
+    const ids=[...copy.values()];for(const v of ids)for(let j=0;j<3;j++)cur.p[v*3+j]+=n.getComponent(j)*.3;refresh(cur);return{ids,n,faces:face}}
   function dab(hit){const R_=+size.value,s=+power.value,list=near(hit.point,R_);
     if(tool==='paint'||tool==='erase'){const c=new T.Color(tool==='erase'?'#e1e1e1':color.value),sp=+soft.value;for(const{i,w}of list)if(Math.random()>sp*(1-w)){const k=Math.min(1,s*(sp?w+.2:1));cur.c[i]+=(c.r-cur.c[i])*k;cur.c[i+1]+=(c.g-cur.c[i+1])*k;cur.c[i+2]+=(c.b-cur.c[i+2])*k}}
     else if(tool==='smooth'){const adj=new Map(list.map(x=>[x.i/3,[0,0,0,0]]));for(let t=0;t<cur.i.length;t+=3)for(let j=0;j<3;j++){const a=adj.get(cur.i[t+j]);if(a)for(const o of[1,2]){const v=cur.i[t+(j+o)%3]*3;for(let q=0;q<3;q++)a[q]+=cur.p[v+q];a[3]++}}
@@ -276,11 +287,11 @@ function workshop(){if(ws){ws.hidden=false;return}
     else{const n=hit.face.normal,k=(tool==='pull'?1:-1)*s*R_*.15;for(const{i,flip,w}of list){cur.p[i]+=n.x*k*w*flip;cur.p[i+1]+=n.y*k*w;cur.p[i+2]+=n.z*k*w}}
     refresh(cur)}
   r.domElement.onpointerdown=e=>{ws.focus();r.domElement.setPointerCapture(e.pointerId);down={x:e.clientX,y:e.clientY,mode:'orbit'};if(e.button)return;
-    if(tool==='points'&&cur){const q=pointAt(e);if(q.v>=0){if(e.shiftKey)sel.has(q.v)?sel.delete(q.v):sel.add(q.v);else if(!sel.has(q.v))sel=new Set([q.v]);snap();down.mode='drag';down.depth=q.depth;render();return}}
+    if(tool==='points'&&cur){const q=pointAt(e);if(q.v>=0){if(e.shiftKey)sel.has(q.v)?sel.delete(q.v):sel.add(q.v);else if(!sel.has(q.v))sel=new Set([q.v]);snap();down.mode='drag';down.pr=pairs([...sel]);down.depth=q.depth;render();return}}
     const hit=cast_(e);if(!hit){if(sel.size){sel.clear();render()}return}
     const m=parts.find(m=>m.mesh===hit.object);if(m!==cur){cur=m;sel.clear()}if(tool==='orbit'||tool==='points'){render();return}
     if(tool==='drop'){const c=new T.Color().fromArray(cur.c,hit.face?cur.i[hit.faceIndex*3]*3:0);color.value='#'+c.getHexString();pick('paint');return}
-    snap();down.mode=tool;down.depth=hit.distance;if(tool==='grab')down.list=near(hit.point,+size.value);else if(tool==='extrude')down.ex=extrude(hit);else if(tool!=='move')dab(hit);render()};
+    snap();down.mode=tool;down.depth=hit.distance;if(tool==='grab')down.list=near(hit.point,+size.value);else if(tool==='extrude'){const o=mirror?twin(hit.faceIndex):-1;down.ex=[extrude(hit)];if(o>=0&&!down.ex[0].faces.has(o*3))down.ex.push(extrude({faceIndex:o}))}else if(tool!=='move')dab(hit);render()};
   r.domElement.onpointermove=e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;down.x=e.clientX;down.y=e.clientY;
     if(down.mode==='orbit'){yaw-=dx*.008;pitch=Math.max(-1.4,Math.min(1.4,pitch+dy*.008))}
     else{const k=2*down.depth*Math.tan(25*Math.PI/180)/box.clientHeight,d=V().setFromMatrixColumn(cm.matrixWorld,0).multiplyScalar(dx*k).addScaledVector(V().setFromMatrixColumn(cm.matrixWorld,1),-dy*k);
@@ -288,8 +299,8 @@ function workshop(){if(ws){ws.hidden=false;return}
       const shift=(i,w,flip=1)=>{cur.p[i]+=d.x*w*flip;cur.p[i+1]+=d.y*w;cur.p[i+2]+=d.z*w};
       if(down.mode==='move'){for(let i=0;i<cur.p.length;i+=3)shift(i,1);refresh(cur)}
       else if(down.mode==='grab'){for(const{i,w,flip}of down.list)shift(i,w,flip);refresh(cur)}
-      else if(down.mode==='drag'){for(const v of sel)shift(v*3,1);refresh(cur)}
-      else if(down.mode==='extrude'){const a=-dy*k;for(const v of down.ex.ids)for(let j=0;j<3;j++)cur.p[v*3+j]+=down.ex.n.getComponent(j)*a;refresh(cur)}
+      else if(down.mode==='drag'){for(const v of sel)shift(v*3,1);reflect(down.pr);refresh(cur)}
+      else if(down.mode==='extrude'){const a=-dy*k;for(const x of down.ex)for(const v of x.ids)for(let j=0;j<3;j++)cur.p[v*3+j]+=x.n.getComponent(j)*a;refresh(cur)}
       else{const hit=cast_(e);if(hit&&hit.object===cur.mesh)dab(hit)}}
     render()};
   r.domElement.onpointerup=r.domElement.onpointercancel=()=>down=null;

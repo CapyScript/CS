@@ -85,3 +85,20 @@ ren.toneMappingExposure=1.1;
 const big=ren.capabilities.maxTextureSize>=8192;sun.shadow.mapSize.set(big?4096:2048,big?4096:2048);sun.shadow.radius=3;
 if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
 })();
+
+/* "NAME face camera" turns a part or model (upright) toward the camera; "NAME stop facing" ends it */
+(()=>{
+const FACE=/^\s*(\S+)\s+(face\s+(?:the\s+)?camera|stop\s+facing)\s*$/i;
+const exec0=exec;exec=n=>{const m=n.cmd.match(FACE);if(!m)return exec0(n);curLine=n.line;const t=B(m[1]);
+  if(!t.length)return log('Line '+n.line+': nothing is called "'+m[1]+'"');t.forEach(b=>b.face=/^face/i.test(m[2]));turn()};
+const turn=()=>{for(const b of bodies)if(b.face)b.m.rotation.set(0,Math.atan2(cam.position.x-b.p.x,cam.position.z-b.p.z),0)};
+const pre=preStep;preStep=dt=>{pre(dt);turn()};
+const check=analyze;analyze=src=>{const L=src.split('\n');return check(src).filter(x=>!FACE.test(L[x.line-1]||''))};
+
+/* sharp corners everywhere, including iPhone and iPad native controls */
+const s=document.createElement('style');s.textContent=`*,*::before,*::after,::-webkit-color-swatch,::-webkit-slider-thumb,::-webkit-slider-runnable-track,::-webkit-scrollbar-thumb{border-radius:0!important}
+button,select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color]){-webkit-appearance:none;appearance:none}
+select{padding-right:22px!important;background-image:linear-gradient(45deg,transparent 50%,#888 50%),linear-gradient(135deg,#888 50%,transparent 50%);background-position:right 11px center,right 6px center;background-size:5px 5px;background-repeat:no-repeat}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent}input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--bd)}input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:18px;margin-top:-7px;background:var(--ac)}`;
+document.head.append(s);
+})();
