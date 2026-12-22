@@ -1,6 +1,6 @@
 /* Studio 2.0: block mode, new commands, model workshop, shape-true collision, update button */
 (()=>{
-const VERSION='2.2';
+const VERSION='2.3';
 const UPDATE_URL=''; /* packaged apps: put your website here, e.g. https://you.github.io/capyscript/ */
 const $=i=>document.getElementById(i),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const el=(tag,cls,parent,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;parent&&parent.append(n);return n};
@@ -77,9 +77,8 @@ function drag(e,node,source){e.preventDefault();const x0=e.clientX,y0=e.clientY;
 let cat='';for(const d of DEFS){if(d.cat!==cat)el('b','',pal,cat=d.cat);const b=el('button','',pal,d.parts.join(' … ').replace(/( … )$/,' …').trim());b.style.background=d.col;b.style.touchAction='none';b.onpointerdown=e=>drag(e,fresh(d),null)}
 const sync=()=>{if(code_.value!==shown){shown=code_.value;tree=fromText(shown);sel=null;draw()}};
 function mode(easy){const L=$('lang');if(easy&&L&&L.value!=='cs'){L.value='cs';L.onchange()}
-  document.body.classList.toggle('easy',easy);be.classList.toggle('on',easy);bn.classList.toggle('on',!easy);shown=null;if(easy)sync();else paint(true);
-  try{localStorage.setItem('capyMode',easy?'easy':'normal')}catch(e){}}
-const be=btn(modes,'Easy (blocks)',()=>mode(true)),bn=btn(modes,'Normal (type)',()=>mode(false));
+  document.body.classList.toggle('easy',easy);ms.value=easy?'easy':'normal';shown=null;if(easy)sync();else paint(true);}
+const ms=document.createElement('select');ms.id='modeSel';ms.setAttribute('aria-label','Coding mode');ms.innerHTML='<option value="normal">Normal (type)</option><option value="easy">Easy (blocks)</option>';ms.onchange=()=>mode(ms.value==='easy');($('osBtn')||$('help')).after(ms);modes.style.display='none';
 setInterval(()=>{if(document.body.classList.contains('easy')){if($('lang')?.value!=='cs')mode(false);else sync()}},300);
 
 /* ---------- shape-true collision ---------- */
@@ -178,77 +177,128 @@ const known0=knownThings;knownThings=L=>{const k=known0(L);for(const t of L){con
   if(m)k.names.add((m[2].match(/\bas\s+(\w+)/i)?.[1]||m[1]).toLowerCase());if(n)k.names.add(n[1].toLowerCase())}return k};
 const analyze0=analyze;analyze=src=>{const L=src.split('\n');return analyze0(src).filter(x=>!MODEL.test(L[x.line-1]||''))};
 
+/* plain words: "make a big red ball", "make rain" */
+const WORDS=/^\s*(?:make|spawn|add)\s+(?:a\s+|an\s+)?(?:(big|small|huge|tiny)\s+)?(?:(red|blue|green|yellow|orange|purple|pink|white|black|brown|gray|gold|cyan)\s+)?(box|cube|ball|sphere)(?:\s+(?:called|named)\s+(\w+))?\s*$/i;
+const WEATHER=/^\s*make\s+(rain|snow|fire|smoke|confetti|sparkle|bubbles|leaves)\s*$/i;
+const exec2=exec;exec=n=>{const w=n.cmd.match(WEATHER);if(w)return exec2({...n,cmd:'emit '+w[1].toLowerCase()+' at 0 '+(/rain|snow|leaves/i.test(w[1])?0:1)+' 0'});
+  const m=n.cmd.match(WORDS);if(!m)return exec2(n);
+  const[,size,col,shape,name]=m,s={tiny:.4,small:.7,big:2.5,huge:4}[(size||'').toLowerCase()]||1.2,kind=/ball|sphere/i.test(shape)?'sphere':'box';
+  return exec2({...n,cmd:`spawn ${kind} ${name||shape.toLowerCase()} at ${(R()*8-4).toFixed(1)} 5 ${(R()*8-4).toFixed(1)} size ${s} color ${(col||'orange').toLowerCase()}`})};
+const known1=knownThings;knownThings=L=>{const k=known1(L);for(const t of L){const m=t.match(WORDS);if(m)k.names.add((m[4]||m[3]).toLowerCase())}return k};
+const check0=analyze;analyze=src=>{const L=src.split('\n');return check0(src).filter(x=>!WORDS.test(L[x.line-1]||'')&&!WEATHER.test(L[x.line-1]||''))};
+
 /* ---------- model workshop ---------- */
 let ws=null;
-function workshop(){if(ws){ws.hidden=false;return}ws=el('div','',document.body);ws.id='ws';
-  ['keydown','keyup'].forEach(t=>ws.addEventListener(t,e=>e.stopPropagation()));
-  const bar=el('div','bar',ws),bar2=el('div','bar',ws),box=el('div','',ws),bar3=el('div','bar',ws);box.id='wsView';
-  const r=new T.WebGLRenderer({antialias:true}),sc=new T.Scene(),cm=new T.PerspectiveCamera(50,1,.1,500),ray=new T.Raycaster();box.append(r.domElement);
+function workshop(){if(ws){ws.hidden=false;return}
+  const css=el('style','',document.head,`#ws{display:grid!important;grid-template:auto 1fr auto/250px 1fr;position:fixed;inset:0;z-index:55;background:var(--bg);color:var(--tx)}#ws[hidden]{display:none!important}
+  #ws .top,#ws .bot{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding:8px;align-items:center}#ws .side{overflow:auto;padding:8px}#ws .side div{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}#ws .side b{width:100%}
+  #ws button.on{background:var(--ac);color:var(--bt)}#ws label{display:flex;width:100%;justify-content:space-between;gap:6px}#wsView{min-width:0;min-height:0;overflow:hidden;touch-action:none}
+  @media(max-width:700px){#ws{grid-template:auto 1fr 38vh auto/1fr}#ws .side{grid-row:3}}`);
+  ws=el('div','',document.body);ws.id='ws';ws.tabIndex=-1;
+  const top=el('div','top',ws),side=el('div','side',ws),box=el('div','',ws),bot=el('div','bot',ws);box.id='wsView';
+  const r=new T.WebGLRenderer({antialias:true}),sc=new T.Scene(),cm=new T.PerspectiveCamera(50,1,.1,500),ray=new T.Raycaster();r.setPixelRatio(Math.min(devicePixelRatio||1,2));box.append(r.domElement);
   sc.background=new T.Color('#3b3d42');sc.add(new T.HemisphereLight(0xffffff,0x555560,1.6),new T.GridHelper(20,20,'#888','#666'));
   const sun_=new T.DirectionalLight(0xffffff,1.2);sun_.position.set(4,8,6);sc.add(sun_);
-  let parts=[],cur=null,tool='orbit',yaw=.7,pitch=.5,far=9,undo=[],mirror=false;
-  const render=()=>{if(ws.hidden)return;const w=box.clientWidth,h=box.clientHeight;r.setSize(w,h);cm.aspect=w/h;cm.updateProjectionMatrix();
-    cm.position.set(far*Math.sin(yaw)*Math.cos(pitch),far*Math.sin(pitch)+1,far*Math.cos(yaw)*Math.cos(pitch));cm.lookAt(0,1,0);r.render(sc,cm)};
-  new ResizeObserver(render).observe(box);
-  const refresh=m=>{const g=m.mesh.geometry;g.dispose();m.mesh.geometry=geoOf([m])};
-  const addPart=d=>{const mesh=new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({vertexColors:true,roughness:.7}));sc.add(mesh);const m={...d,mesh};refresh(m);parts.push(m);return m};
-  const data=()=>parts.map(m=>({p:m.p.map(v=>+v.toFixed(3)),i:[...m.i],c:m.c.map(v=>+v.toFixed(3)),f:m.f}));
-  const load=list=>{parts.forEach(m=>sc.remove(m.mesh));parts=[];list.forEach(d=>addPart(JSON.parse(JSON.stringify(d))));cur=parts[parts.length-1]||null;render()};
-  const snap=()=>{undo.push(data());if(undo.length>30)undo.shift()};
-  const add=(geo,flat)=>{snap();const w=weld(geo);for(let i=1;i<w.p.length;i+=3)w.p[i]+=1;cur=addPart({p:w.p,i:w.i,c:Array(w.p.length).fill(.75),f:flat});render()};
+  const dots=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({size:7,sizeAttenuation:false,vertexColors:true,depthTest:true}));sc.add(dots);
+  let parts=[],cur=null,tool='orbit',yaw=.7,pitch=.5,far=9,undo=[],redo=[],mirror=false,wire=false,axis=-1,sel=new Set(),down=null;
   const say=t=>msg.textContent=t;
-  btn(bar,'Add cube',()=>add(new T.BoxGeometry(2,2,2,4,4,4),1));
-  btn(bar,'Add sphere',()=>add(new T.SphereGeometry(1,24,16),0));
-  btn(bar,'Add cylinder',()=>add(new T.CylinderGeometry(1,1,2,24,4),1));
-  btn(bar,'Divide',()=>{if(!cur)return;if(cur.i.length>12000)return say('That part is already very detailed.');snap();const mid=new Map(),i=[];
-    const half=(a,b)=>{const k=a<b?a+'_'+b:b+'_'+a;let n=mid.get(k);if(n==null){n=cur.p.length/3;for(const arr of[cur.p,cur.c])for(let j=0;j<3;j++)arr.push((arr[a*3+j]+arr[b*3+j])/2);mid.set(k,n)}return n};
-    for(let t=0;t<cur.i.length;t+=3){const[a,b,c]=cur.i.slice(t,t+3),d=half(a,b),e=half(b,c),f=half(c,a);i.push(a,d,f,d,b,e,f,e,c,d,e,f)}cur.i=i;refresh(cur);render();say('Divided: '+cur.p.length/3+' points')});
-  const smoothBtn=btn(bar,'Flat / smooth',()=>{if(cur){snap();cur.f=cur.f?0:1;refresh(cur);render()}});
-  btn(bar,'Delete part',()=>{if(cur){snap();load(data().filter((d,i)=>parts[i]!==cur))}});
-  btn(bar,'Undo',()=>{if(undo.length)load(undo.pop())});
-  const tools={};for(const[id,label]of[['orbit','Look around'],['move','Move part'],['grab','Grab'],['pull','Pull out'],['push','Push in'],['smooth','Smooth'],['paint','Spray paint']])
-    tools[id]=btn(bar2,label,()=>{tool=id;for(const k in tools)tools[k].classList.toggle('on',k===id)});tools.orbit.classList.add('on');
-  const color=el('input','',bar2);color.type='color';color.value='#c8101a';color.title='Spray color';
-  const slider=(t,min,max,v)=>{const l=el('label','',bar2,t+' '),i=el('input','',l);i.type='range';i.min=min;i.max=max;i.step=.05;i.value=v;return i};
-  const size=slider('Brush',.1,2,.5),power=slider('Strength',.05,1,.4);
-  const mb_=btn(bar2,'Mirror: off',()=>{mirror=!mirror;mb_.textContent='Mirror: '+(mirror?'on':'off')});
-  const each=fn=>{if(!cur)return;snap();const c=[0,0,0],n=cur.p.length/3;cur.p.forEach((v,i)=>c[i%3]+=v/n);cur.p=cur.p.map((v,i)=>c[i%3]+fn(v-c[i%3],i,c));refresh(cur);render()};
-  for(const[t,s]of[['Bigger',[1.1,1.1,1.1]],['Smaller',[.9,.9,.9]],['Wider',[1.15,1,1]],['Taller',[1,1.15,1]],['Deeper',[1,1,1.15]],['Thinner',[.87,1,.87]]])btn(bar3,t,()=>each((v,i)=>v*s[i%3]));
-  btn(bar3,'Turn 15°',()=>{if(!cur)return;snap();const n=cur.p.length/3;let cx=0,cz=0;for(let i=0;i<cur.p.length;i+=3){cx+=cur.p[i]/n;cz+=cur.p[i+2]/n}const a=Math.PI/12;
-    for(let i=0;i<cur.p.length;i+=3){const x=cur.p[i]-cx,z=cur.p[i+2]-cz;cur.p[i]=cx+x*Math.cos(a)+z*Math.sin(a);cur.p[i+2]=cz-x*Math.sin(a)+z*Math.cos(a)}refresh(cur);render()});
-  btn(bar3,'Zoom +',()=>{far=Math.max(3,far*.85);render()});btn(bar3,'Zoom −',()=>{far=Math.min(40,far*1.18);render()});
-  const name=el('input','',bar3);name.placeholder='Model name';name.maxLength=30;let sure='';
-  btn(bar3,'Publish',()=>{const n=name.value.trim();if(!/^[A-Za-z_]\w*$/.test(n))return say('Use one word: letters, numbers or _, starting with a letter.');if(!parts.length)return say('Add a shape first.');
-    const old=findModel(n),L=lib();if(old&&sure!==n){sure=n;return say('You already have "'+old.name+'". Press Publish again to replace it.')}
-    if(old)delete L[old.name];L[n]={parts:data()};try{store(L)}catch(e){return say('Your model storage is full. Delete a model or divide less.')}sure='';fill();say('Published. In a script: spawn model '+n)},'');
-  const mine=el('select','',bar3),fill=()=>{mine.textContent='';el('option','',mine,'My models').value='';for(const k in lib())el('option','',mine,k)};fill();
+  const info=()=>{stat.textContent=cur?`Points ${cur.p.length/3} | Faces ${cur.i.length/3} | Divided ${cur.lv||0}x | Selected ${sel.size}`:'No part'};
+  const marks=()=>{dots.visible=!!cur&&(tool==='points'||wire);info();if(!cur)return;const g=dots.geometry,c=[];for(let v=0;v<cur.p.length/3;v++)c.push(...(sel.has(v)?[1,.75,0]:[.05,.05,.05]));g.dispose();dots.geometry=new T.BufferGeometry();dots.geometry.setAttribute('position',new T.Float32BufferAttribute(cur.p,3));dots.geometry.setAttribute('color',new T.Float32BufferAttribute(c,3))};
+  const render=()=>{if(ws.hidden)return;const w=box.clientWidth,h=box.clientHeight;r.setSize(w,h);cm.aspect=w/h;cm.updateProjectionMatrix();
+    cm.position.set(far*Math.sin(yaw)*Math.cos(pitch),far*Math.sin(pitch)+1,far*Math.cos(yaw)*Math.cos(pitch));cm.lookAt(0,1,0);marks();r.render(sc,cm)};
+  new ResizeObserver(render).observe(box);
+  const refresh=m=>{m.mesh.geometry.dispose();m.mesh.geometry=geoOf([m])};
+  const addPart=d=>{const mesh=new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({vertexColors:true,roughness:.7,wireframe:wire,polygonOffset:true,polygonOffsetFactor:1}));sc.add(mesh);const m={...d,mesh};refresh(m);parts.push(m);return m};
+  const data=()=>parts.map(m=>({p:m.p.map(v=>+v.toFixed(3)),i:[...m.i],c:m.c.map(v=>+v.toFixed(3)),f:m.f,lv:m.lv||0}));
+  const load=(list,at)=>{parts.forEach(m=>sc.remove(m.mesh));parts=[];sel.clear();list.forEach(d=>addPart(JSON.parse(JSON.stringify(d))));cur=parts[at]||parts[parts.length-1]||null;render()};
+  const state=()=>({d:data(),at:parts.indexOf(cur)});
+  const snap=()=>{undo.push(state());if(undo.length>40)undo.shift();redo=[]};
+  const back=(from,to)=>{if(!from.length)return;to.push(state());const s=from.pop();load(s.d,s.at)};
+  const add=geo=>{snap();const w=weld(geo);for(let i=1;i<w.p.length;i+=3)w.p[i]+=1;sel.clear();cur=addPart({p:w.p,i:w.i,c:Array(w.p.length).fill(.75),f:1,lv:0});render()};
+  const group=t=>{const d=el('div','',side);el('b','',d,t);return d};
+  const slider=(g,t,min,max,v,step=.05)=>{const l=el('label','',g,t),i=el('input','',l);i.type='range';i.min=min;i.max=max;i.step=step;i.value=v;return i};
+
+  btn(top,'Undo',()=>back(undo,redo));btn(top,'Redo',()=>back(redo,undo));
+  const wb=btn(top,'Wireframe',()=>{wire=!wire;wb.classList.toggle('on',wire);parts.forEach(m=>m.mesh.material.wireframe=wire);render()});
+  const mb_=btn(top,'Mirror X',()=>{mirror=!mirror;mb_.classList.toggle('on',mirror)});
+  const ab=btn(top,'Axis: free',()=>{axis=axis>1?-1:axis+1;ab.textContent='Axis: '+(['X','Y','Z'][axis]||'free')});
+  btn(top,'Close',()=>{ws.hidden=true});const stat=el('b','',top),msg=el('span','',top);
+
+  let g=group('Add shape');
+  for(const[t,f]of[['Cube',()=>new T.BoxGeometry(2,2,2)],['Sphere',()=>new T.SphereGeometry(1,16,10)],['Cylinder',()=>new T.CylinderGeometry(1,1,2,16)],['Cone',()=>new T.ConeGeometry(1,2,16)],['Donut',()=>new T.TorusGeometry(1,.35,10,24)],['Plane',()=>new T.PlaneGeometry(3,3).rotateX(-Math.PI/2)]])btn(g,t,()=>add(f()));
+  g=group('Tool');const tools={},pick=id=>{tool=id;for(const k in tools)tools[k].classList.toggle('on',k===id);render()};
+  for(const[id,t]of[['orbit','Look'],['move','Move part'],['points','Edit points'],['extrude','Extrude face'],['grab','Grab'],['pull','Pull'],['push','Push'],['smooth','Smooth'],['paint','Spray'],['erase','Erase paint'],['drop','Pick color']])tools[id]=btn(g,t,()=>pick(id));
+  g=group('Mesh');const cuts=slider(g,'Times to divide',1,4,1,1),cutText=el('span','',g,'1x');cuts.oninput=()=>cutText.textContent=cuts.value+'x';
+  const divide=()=>{const mid=new Map(),i=[];const half=(a,b)=>{const k=a<b?a+'_'+b:b+'_'+a;let n=mid.get(k);if(n==null){n=cur.p.length/3;for(const s of[cur.p,cur.c])for(let j=0;j<3;j++)s.push((s[a*3+j]+s[b*3+j])/2);mid.set(k,n)}return n};
+    for(let t=0;t<cur.i.length;t+=3){const[a,b,c]=cur.i.slice(t,t+3),d=half(a,b),e=half(b,c),f=half(c,a);i.push(a,d,f,d,b,e,f,e,c,d,e,f)}cur.i=i;cur.lv=(cur.lv||0)+1};
+  btn(g,'Divide',()=>{if(!cur)return;snap();let n=0;while(n<+cuts.value&&cur.i.length*4<=240000){divide();n++}refresh(cur);render();say(n<+cuts.value?'Stopped at the detail limit.':'Divided '+n+'x')});
+  btn(g,'Flat / smooth',()=>{if(cur){snap();cur.f=cur.f?0:1;refresh(cur);render()}});
+  btn(g,'Duplicate',()=>{if(!cur)return;snap();const d=data()[parts.indexOf(cur)];d.p=d.p.map((v,i)=>i%3?v:v+1);sel.clear();cur=addPart(d);render()});
+  btn(g,'Delete part',()=>{if(cur){snap();load(data().filter((d,i)=>parts[i]!==cur))}});
+  const each=fn=>{if(!cur)return;snap();const ids=sel.size?[...sel]:[...Array(cur.p.length/3).keys()],c=[0,0,0];for(const v of ids)for(let j=0;j<3;j++)c[j]+=cur.p[v*3+j]/ids.length;
+    for(const v of ids){const q=[0,1,2].map(j=>cur.p[v*3+j]-c[j]),o=fn(q);for(let j=0;j<3;j++)cur.p[v*3+j]=c[j]+o[j]}refresh(cur);render()};
+  g=group('Shape (selected points, or whole part)');
+  for(const[t,s]of[['Bigger',[1.1,1.1,1.1]],['Smaller',[.9,.9,.9]],['Wider',[1.15,1,1]],['Taller',[1,1.15,1]],['Deeper',[1,1,1.15]]])btn(g,t,()=>each(q=>q.map((v,j)=>v*s[j])));
+  btn(g,'Turn 15°',()=>each(([x,y,z])=>[x*.966+z*.259,y,z*.966-x*.259]));
+  g=group('Brush and spray');const color=el('input','',g);color.type='color';color.value='#c8101a';
+  for(const c of['#000000','#ffffff','#c8101a','#ff8c00','#ffd400','#2fbf4a','#1f7bff','#8b3dff','#8a5a2b']){const b=btn(g,' ',()=>color.value=c);b.style.background=c;b.style.width='26px';b.title=c}
+  const size=slider(g,'Size',.05,2,.5),power=slider(g,'Strength',.05,1,.5),soft=slider(g,'Splatter',0,1,.5);
+  btn(g,'Fill part',()=>{if(!cur)return;snap();const c=new T.Color(color.value);for(let i=0;i<cur.c.length;i+=3)c.toArray(cur.c,i);refresh(cur);render()});
+
+  const name=el('input','',bot);name.placeholder='Model name';name.maxLength=30;let sure='';
+  btn(bot,'Publish',()=>{const n=name.value.trim();if(!/^[A-Za-z_]\w*$/.test(n))return say('Use one word: letters, numbers or _.');if(!parts.length)return say('Add a shape first.');
+    const old=findModel(n),L=lib();if(old&&sure!==n){sure=n;return say('Press Publish again to replace '+old.name+'.')}if(old)delete L[old.name];L[n]={parts:data()};
+    try{store(L)}catch(e){return say('Model storage is full. Delete a model or divide less.')}sure='';fill();say('Published. In a script: spawn model '+n)});
+  const mine=el('select','',bot),fill=()=>{mine.textContent='';el('option','',mine,'My models').value='';for(const k in lib())el('option','',mine,k)};fill();
   mine.onchange=()=>{const m=findModel(mine.value);if(m){snap();name.value=m.name;load(m.parts)}};
-  btn(bar3,'Delete model',()=>{const L=lib(),n=mine.value;if(!n)return say('Pick a model in My models first.');if(sure!=='del'+n){sure='del'+n;return say('Press Delete model again to remove "'+n+'".')}delete L[n];store(L);fill();say('Deleted '+n)});
-  const file=el('input','',bar3);file.type='file';file.accept='.capymodel,.json';file.hidden=true;
-  btn(bar3,'Export',()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({parts:data()})]));a.download=(name.value||'model')+'.capymodel';a.click()});
-  btn(bar3,'Import',()=>file.click());file.onchange=()=>file.files[0]?.text().then(t=>{try{snap();load(JSON.parse(t).parts);say('Imported. Name it and press Publish.')}catch(e){say('That file is not a CapyScript model.')}});
-  btn(bar,'Close',()=>{ws.hidden=true},'');const msg=el('span','',bar,'Drag empty space to look around.');
-  /* brushes */
-  let down=null;
-  const cast_=e=>{const q=r.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-q.left)/q.width*2-1,1-(e.clientY-q.top)/q.height*2),cm);return ray.intersectObjects(parts.map(m=>m.mesh))[0]};
+  btn(bot,'Delete model',()=>{const L=lib(),n=mine.value;if(!n)return say('Pick a model first.');if(sure!=='del'+n){sure='del'+n;return say('Press again to delete '+n+'.')}delete L[n];store(L);fill();say('Deleted '+n)});
+  const file=el('input','',bot);file.type='file';file.accept='.capymodel,.json';file.hidden=true;
+  btn(bot,'Export',()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({parts:data()})]));a.download=(name.value||'model')+'.capymodel';a.click()});
+  btn(bot,'Import',()=>file.click());file.onchange=()=>file.files[0]?.text().then(t=>{try{const d=JSON.parse(t).parts;snap();load(d);say('Imported.')}catch(e){say('That file is not a CapyScript model.')}});
+
+  const rect=()=>r.domElement.getBoundingClientRect();
+  const cast_=e=>{const q=rect();ray.setFromCamera(new T.Vector2((e.clientX-q.left)/q.width*2-1,1-(e.clientY-q.top)/q.height*2),cm);return ray.intersectObjects(parts.map(m=>m.mesh))[0]};
+  const pointAt=e=>{const q=rect();let best=-1,depth=1e9;for(let v=0;v<cur.p.length/3;v++){const w=V(cur.p[v*3],cur.p[v*3+1],cur.p[v*3+2]),d=w.distanceTo(cm.position),s=w.project(cm);
+    if(Math.hypot((s.x+1)/2*q.width+q.left-e.clientX,(1-s.y)/2*q.height+q.top-e.clientY)<(e.pointerType==='touch'?22:12)&&d<depth){best=v;depth=d}}return{v:best,depth}};
   const near=(c,R_)=>{const out=[];for(const flip of mirror?[1,-1]:[1])for(let i=0;i<cur.p.length;i+=3){const d=Math.hypot(cur.p[i]-c.x*flip,cur.p[i+1]-c.y,cur.p[i+2]-c.z);if(d<R_)out.push({i,flip,w:(1-(d/R_)**2)**2})}return out};
+  function extrude(hit){const I=cur.i,at=v=>V(cur.p[v*3],cur.p[v*3+1],cur.p[v*3+2]),nor=t=>at(I[t+1]).sub(at(I[t])).cross(at(I[t+2]).sub(at(I[t]))).normalize();
+    const edges=t=>[[I[t],I[t+1]],[I[t+1],I[t+2]],[I[t+2],I[t]]],key=(a,b)=>a<b?a+'_'+b:b+'_'+a,by=new Map();
+    for(let t=0;t<I.length;t+=3)for(const[a,b]of edges(t)){const k=key(a,b);by.has(k)?by.get(k).push(t):by.set(k,[t])}
+    const first=hit.faceIndex*3,n=nor(first),face=new Set([first]);for(const t of face)for(const[a,b]of edges(t))for(const o of by.get(key(a,b)))if(nor(o).dot(n)>.99)face.add(o);
+    const copy=new Map(),up=v=>{if(!copy.has(v)){copy.set(v,cur.p.length/3);for(const s of[cur.p,cur.c])s.push(s[v*3],s[v*3+1],s[v*3+2])}return copy.get(v)},walls=[];
+    for(const t of face)for(const[a,b]of edges(t))if(by.get(key(a,b)).filter(o=>face.has(o)).length===1)walls.push(a,b,up(b),a,up(b),up(a));
+    for(const t of face)for(let j=0;j<3;j++)I[t+j]=up(I[t+j]);for(const v of walls)I.push(v);
+    const ids=[...copy.values()];for(const v of ids)for(let j=0;j<3;j++)cur.p[v*3+j]+=n.getComponent(j)*.3;refresh(cur);return{ids,n}}
   function dab(hit){const R_=+size.value,s=+power.value,list=near(hit.point,R_);
-    if(tool==='paint'){const c=new T.Color(color.value);for(const{i,w}of list)if(Math.random()<.35+w*.6){const k=Math.min(1,s*(w+.3)*(Math.random()+.5));cur.c[i]+=(c.r-cur.c[i])*k;cur.c[i+1]+=(c.g-cur.c[i+1])*k;cur.c[i+2]+=(c.b-cur.c[i+2])*k}}
-    else if(tool==='smooth'){const adj=new Map(list.map(x=>[x.i/3,[0,0,0,0]]));for(let t=0;t<cur.i.length;t+=3)for(let j=0;j<3;j++){const a=adj.get(cur.i[t+j]);if(a)for(const o of[1,2]){const v=cur.i[t+(j+o)%3]*3;a[0]+=cur.p[v];a[1]+=cur.p[v+1];a[2]+=cur.p[v+2];a[3]++}}
+    if(tool==='paint'||tool==='erase'){const c=new T.Color(tool==='erase'?'#e1e1e1':color.value),sp=+soft.value;for(const{i,w}of list)if(Math.random()>sp*(1-w)){const k=Math.min(1,s*(sp?w+.2:1));cur.c[i]+=(c.r-cur.c[i])*k;cur.c[i+1]+=(c.g-cur.c[i+1])*k;cur.c[i+2]+=(c.b-cur.c[i+2])*k}}
+    else if(tool==='smooth'){const adj=new Map(list.map(x=>[x.i/3,[0,0,0,0]]));for(let t=0;t<cur.i.length;t+=3)for(let j=0;j<3;j++){const a=adj.get(cur.i[t+j]);if(a)for(const o of[1,2]){const v=cur.i[t+(j+o)%3]*3;for(let q=0;q<3;q++)a[q]+=cur.p[v+q];a[3]++}}
       for(const{i,w}of list){const a=adj.get(i/3);if(a[3])for(let j=0;j<3;j++)cur.p[i+j]+=(a[j]/a[3]-cur.p[i+j])*w*s}}
     else{const n=hit.face.normal,k=(tool==='pull'?1:-1)*s*R_*.15;for(const{i,flip,w}of list){cur.p[i]+=n.x*k*w*flip;cur.p[i+1]+=n.y*k*w;cur.p[i+2]+=n.z*k*w}}
     refresh(cur)}
-  r.domElement.onpointerdown=e=>{r.domElement.setPointerCapture(e.pointerId);const hit=e.button===0&&cast_(e);down={x:e.clientX,y:e.clientY,mode:'orbit'};if(!hit)return;
-    cur=parts.find(m=>m.mesh===hit.object);if(tool==='orbit')return;snap();down.mode=tool;down.depth=hit.distance;down.point=hit.point.clone();if(tool==='grab')down.list=near(hit.point,+size.value);
-    if(!['grab','move'].includes(tool)){dab(hit);render()}};
+  r.domElement.onpointerdown=e=>{ws.focus();r.domElement.setPointerCapture(e.pointerId);down={x:e.clientX,y:e.clientY,mode:'orbit'};if(e.button)return;
+    if(tool==='points'&&cur){const q=pointAt(e);if(q.v>=0){if(e.shiftKey)sel.has(q.v)?sel.delete(q.v):sel.add(q.v);else if(!sel.has(q.v))sel=new Set([q.v]);snap();down.mode='drag';down.depth=q.depth;render();return}}
+    const hit=cast_(e);if(!hit){if(sel.size){sel.clear();render()}return}
+    const m=parts.find(m=>m.mesh===hit.object);if(m!==cur){cur=m;sel.clear()}if(tool==='orbit'||tool==='points'){render();return}
+    if(tool==='drop'){const c=new T.Color().fromArray(cur.c,hit.face?cur.i[hit.faceIndex*3]*3:0);color.value='#'+c.getHexString();pick('paint');return}
+    snap();down.mode=tool;down.depth=hit.distance;if(tool==='grab')down.list=near(hit.point,+size.value);else if(tool==='extrude')down.ex=extrude(hit);else if(tool!=='move')dab(hit);render()};
   r.domElement.onpointermove=e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;down.x=e.clientX;down.y=e.clientY;
     if(down.mode==='orbit'){yaw-=dx*.008;pitch=Math.max(-1.4,Math.min(1.4,pitch+dy*.008))}
-    else if(down.mode==='move'||down.mode==='grab'){const k=2*down.depth*Math.tan(25*Math.PI/180)/box.clientHeight,d=V().setFromMatrixColumn(cm.matrixWorld,0).multiplyScalar(dx*k).addScaledVector(V().setFromMatrixColumn(cm.matrixWorld,1),-dy*k);
-      if(down.mode==='move')cur.p=cur.p.map((v,i)=>v+d.getComponent(i%3));else for(const{i,flip,w}of down.list){cur.p[i]+=d.x*w*flip;cur.p[i+1]+=d.y*w;cur.p[i+2]+=d.z*w}refresh(cur)}
-    else{const hit=cast_(e);if(hit&&hit.object===cur.mesh)dab(hit)}render()};
+    else{const k=2*down.depth*Math.tan(25*Math.PI/180)/box.clientHeight,d=V().setFromMatrixColumn(cm.matrixWorld,0).multiplyScalar(dx*k).addScaledVector(V().setFromMatrixColumn(cm.matrixWorld,1),-dy*k);
+      if(axis>=0)for(let j=0;j<3;j++)if(j!==axis)d.setComponent(j,0);
+      const shift=(i,w,flip=1)=>{cur.p[i]+=d.x*w*flip;cur.p[i+1]+=d.y*w;cur.p[i+2]+=d.z*w};
+      if(down.mode==='move'){for(let i=0;i<cur.p.length;i+=3)shift(i,1);refresh(cur)}
+      else if(down.mode==='grab'){for(const{i,w,flip}of down.list)shift(i,w,flip);refresh(cur)}
+      else if(down.mode==='drag'){for(const v of sel)shift(v*3,1);refresh(cur)}
+      else if(down.mode==='extrude'){const a=-dy*k;for(const v of down.ex.ids)for(let j=0;j<3;j++)cur.p[v*3+j]+=down.ex.n.getComponent(j)*a;refresh(cur)}
+      else{const hit=cast_(e);if(hit&&hit.object===cur.mesh)dab(hit)}}
+    render()};
   r.domElement.onpointerup=r.domElement.onpointercancel=()=>down=null;
   r.domElement.addEventListener('wheel',e=>{e.preventDefault();far=Math.max(3,Math.min(40,far+e.deltaY*.01));render()},{passive:false});
-  add(new T.BoxGeometry(2,2,2,4,4,4),1);undo=[]}
+  let pinch=0;r.domElement.addEventListener('gesturestart',e=>{e.preventDefault();pinch=far});r.domElement.addEventListener('gesturechange',e=>{e.preventDefault();far=Math.max(3,Math.min(40,pinch/e.scale));render()});
+  ws.addEventListener('keyup',e=>e.stopPropagation());
+  ws.addEventListener('keydown',e=>{e.stopPropagation();if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
+    if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?back(redo,undo):back(undo,redo)}else if(k==='g')pick('points');else if(k==='e')pick('extrude');else if('xyz'.includes(k)){axis='xyz'.indexOf(k);ab.textContent='Axis: '+k.toUpperCase()}});
+  add(new T.BoxGeometry(2,2,2));undo=[];pick('orbit')}
 $('mb').onclick=workshop;
 
 /* ---------- update button ---------- */
@@ -259,6 +309,5 @@ const check=()=>{const base=UPDATE_URL?UPDATE_URL.replace(/\/?$/,'/'):'../';
     up.onclick=()=>{if(UPDATE_URL)window.open(base+'index.html#download');else{const u=new URL(location.href);u.searchParams.set('v',j.version);location.replace(u)}}}).catch(()=>{})};
 check();setInterval(check,600000);
 
-let m='easy';try{m=localStorage.getItem('capyMode')||'easy'}catch(e){}
-mode(m==='easy');
+mode(false);
 })();

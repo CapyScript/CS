@@ -12,7 +12,7 @@ const open=()=>win('Browser',900,600,b=>{
   const i=E('input','',row);i.placeholder='Search Google or type a web address';
   const go=()=>{const u=toUrl(i.value);if(desktop){home.hidden=true;view.style.display='flex'}if(desktop)view.loadURL(u).catch(()=>{});else if(android)android.browse(u);else window.open(u,'_blank','noopener')};
   i.onkeydown=e=>{if(e.key==='Enter')go()};nav('Go','Open',go);
-  const home=E('iframe','br-home');home.src='site.html';
+  const home=E('iframe','br-home');home.src=location.pathname.includes('/studio/')?'../index.html':'site.html';
   addEventListener('message',e=>{if(e.source===home.contentWindow&&e.data&&/^https:/.test(e.data.capyOpen)){i.value=e.data.capyOpen;go()}});
   b.append(home);
   if(desktop){view=E('webview','br-view');view.setAttribute('partition','persist:browser');view.src=toUrl('');

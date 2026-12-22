@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>CapyScript Studio</title>
+<html lang="en"><head><meta charset="utf-8"><script>/* website: full Studio is for iPhone, iPad and Mac. The apps are not affected. */
+if(location.pathname.includes('/studio/')&&!window.CapyAndroid&&!(window.chrome&&chrome.webview)&&!/Electron/.test(navigator.userAgent)&&!(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&!/Android|Windows/.test(navigator.userAgent)))location.replace('../lite.html');</script><title>CapyScript Studio</title>
 <meta name="claude:search" content="A tiny 3D engine with its own scripting language called CapyScript. Write IF this THEN that rules (when keys are pressed, when objects touch, every few seconds) and watch boxes and spheres react with built-in physics. Dark editor on the left, live 3D view on the right.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -638,10 +639,10 @@ function step(dt){
     else if(r.k==='every'){r.t+=dt;const every=Math.max(.01,dur(r.s));if(r.t>=every){r.t%=every;runN(r.n.body)}}
     else if(r.k==='edge'){curLine=r.n.line;let v=false;try{v=cond(r.c)}catch(e){}if(v&&!r.p)runAs(r.c,r.n.body);else if(!v&&r.p&&r.no)runAs(r.c,r.no.body);r.p=v}
   }
-  const now=new Map(),N=Math.min(24,Math.max(6,...bodies.map(b=>b.st?0:Math.ceil(b.v.length()*dt/Math.max(.08,Math.min(b.h.x,b.h.y,b.h.z)*.8))))),h=dt/N;
+  const now=new Map(),N=Math.min(32,Math.max(8,...bodies.map(b=>b.st?0:Math.ceil(b.v.length()*dt/Math.max(.08,Math.min(b.h.x,b.h.y,b.h.z)*.8))))),h=dt/N;
   for(let ss=0;ss<N;ss++){
     for(const b of bodies)if(!b.st){b.v.y-=G*b.gs*h;const damp=Math.max(0,1-(b.drag??.015)*h);b.v.multiplyScalar(damp);b.p.addScaledVector(b.v,h)}
-    weldSync();const pairs=broadPairs();for(let pass=0;pass<4;pass++){for(const [a,b] of pairs){if(collide(a,b)&&!(a.st&&b.st)&&!a.nt&&!b.nt)now.set(a.id+'|'+b.id,[a,b])}solveJoints(h);weldSync()}
+    weldSync();const pairs=broadPairs();for(let pass=0;pass<6;pass++){for(const [a,b] of pairs){if(collide(a,b)&&!(a.st&&b.st)&&!a.nt&&!b.nt)now.set(a.id+'|'+b.id,[a,b])}solveJoints(h);weldSync()}
   }
   for(const [k,[a,b]] of now)if(!touch.has(k))rules.filter(r=>r.k==='touch').forEach(r=>{
     let me,it;
@@ -1600,5 +1601,6 @@ resize();run();paint(true);requestAnimationFrame(loop);
 <script src="browser.js"></script>
 <script src="plus.js"></script>
 <script src="edit.js"></script>
-<script src="android.js"></script>
+<script src="up.js"></script>
+<script src="android.js"></script><script src="vfx.js"></script>
 </body></html>

@@ -15,13 +15,17 @@ details{border-bottom:1px solid #d9d9de;padding:16px 0}summary{font-weight:600;c
 footer{background:#1a1a1d;color:#fff;padding:32px 0;border-top:4px solid #c8101a}
 #note{position:fixed;bottom:0;left:0;right:0;background:#1a1a1d;color:#fff;padding:12px 24px}
 @media(max-width:520px){td{display:block;border:0}td:last-child{text-align:left;border-bottom:1px solid #d9d9de}}
+a.btn{border-radius:10px;transition:transform .15s,box-shadow .15s}a.btn:hover{transform:translateY(-2px);box-shadow:0 6px 18px #c8101a40}.shot{border-radius:14px;box-shadow:0 18px 40px #0000001f}pre{border-radius:12px}nav a[hidden],p[hidden]{display:none}header{background:linear-gradient(#f3f8ff,#fff)}
+header{padding:96px 0;background:radial-gradient(90% 120% at 85% 0,#ffe3e5,#fff 60%)}h1{font-size:clamp(38px,6vw,64px);font-weight:800}nav{background:#ffffffd9;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}.row{border-top-color:#d9d9de}.shot{box-shadow:0 30px 60px #5a000826}
+.stars{display:inline-block;font-size:26px;line-height:1;letter-spacing:3px;background:linear-gradient(90deg,#f5a300 var(--f),#c9c9cf var(--f));-webkit-background-clip:text;background-clip:text;color:transparent}.stars::before{content:"★★★★★"}
+#reviews input,#reviews textarea{display:block;width:100%;max-width:520px;margin:8px 0;padding:10px;font:inherit;border:1px solid #d9d9de;border-radius:10px}#reviews input[type=range]{max-width:200px;padding:0;accent-color:#c8101a}#reviews article{border-top:1px solid #d9d9de;padding:14px 0;overflow-wrap:anywhere}#rvPost{cursor:pointer;font:inherit;font-weight:600}
 </style></head><body>
-<nav><div class="w"><b><img src="icon.png" alt="">CapyScript Studio</b><a href="#features">Features</a><a href="#code">Example</a><a href="studio/index.html">Open Studio 2.0</a><a href="lite.html">Try Lite</a><a href="#download">Download</a></div></nav>
+<nav><div class="w"><b><img src="icon.png" alt="">CapyScript Studio</b><a href="#features">Features</a><a href="#code">Example</a><a class="apple" hidden href="studio/index.html">Open Studio</a><a href="lite.html">Try Lite</a><a href="#reviews">Reviews</a><a href="#download">Download</a></div></nav>
 <header><div class="w cols"><div><h1>Build 3D games with plain-word scripting</h1><p>Write a line, press Run and see the result. For Windows and Android.</p><a class="btn" href="#download">Download</a><a class="btn alt" href="lite.html">Try Lite in your browser</a></div><img class="shot" src="studio.png" alt="CapyScript editor beside a 3D scene"></div></header>
 <section id="features" class="tint"><div class="w"><h2>Features</h2><p class="sub">Everything in the full app, grouped by what you’re doing.</p>
 <div class="row"><h3>Create</h3><div><h3>Scripting</h3><p>CapyScript, JavaScript, Python or Lua.</p></div><div><h3>Model workshop</h3><p>Combine basic shapes and export them as script.</p></div></div>
 <div class="row"><h3>Play</h3><div><h3>Physics</h3><p>Bounce, friction, mass, ropes, springs and hinges.</p></div><div><h3>Chance and loot</h3><p>Dice, percentages, weighted rewards and repeatable seeds.</p></div></div>
-<div class="row"><h3>Polish</h3><div><h3>Effects and sound</h3><p>Particles such as fire and confetti, plus sound effects.</p></div><div><h3>Game screens</h3><p>Text, buttons and health bars with a preview.</p></div></div>
+<div class="row"><h3>Polish</h3><div><h3>Effects and sound</h3><p>Fire, confetti or your own image as particles, trails and bursts, plus sound effects.</p></div><div><h3>Game screens</h3><p>Text, buttons and health bars with a preview.</p></div></div>
 <div class="row"><h3>Learn</h3><div><h3>Lessons</h3><p>Step-by-step pages inside the studio.</p></div><div><h3>How do I make...?</h3><p>A searchable set of worked examples.</p></div></div>
 </div></section>
 <section id="code"><div class="w cols"><div><h2>Readable from the first line</h2><p class="sub">This script scatters 25 crates. Press R to roll for loot, with a chance to recolor them.</p></div><pre>spawn part ground at 0 -0.5 0 size 40x1x40 anchored white
@@ -34,18 +38,26 @@ when key r then
   say you got loot {loot}
 end</pre></div></section>
 <section class="tint"><div class="w cols"><div><h2>CapyOS</h2><p class="sub">A built-in desktop with a browser, notes, calculator, paint, snake and clock.</p></div><img class="shot" src="os.png" alt="CapyOS desktop"></div></section>
-<section id="download"><div class="w"><h2>Download</h2><p class="sub">Version 2.2</p>
+<section id="download"><div class="w"><h2>Download</h2><p class="sub">Version 2.3</p>
+<p class="sub"><b>May have a popup of it being unsafe, you can download and run anyways and we encourage you to use a VPN scan on this. (Some VPNs will still flag!)</b></p>
 <table><tr><td><h3>Windows</h3><small>Windows 10 or 11, 64-bit, about 4 MB</small></td><td><a class="btn get" href="downloads/CapyScript-Studio-Windows.zip" download>Download for Windows</a></td></tr>
 <tr><td><h3>Android</h3><small>Android 7 or newer, about 1.5 MB</small></td><td><a class="btn get" href="downloads/CapyScript-Studio.apk" download>Download for Android</a></td></tr></table>
-<p><b>iPhone and iPad (free):</b> open <a href="studio/index.html">Studio</a> in Safari, tap Share, then Add to Home Screen.</p>
+<p class="other"><b>Full browser version:</b> iPhone, iPad and Mac only. On other devices, use the apps above or Lite.</p>
+<p class="apple" hidden><b>iPhone, iPad and Mac (free):</b> open <a href="studio/index.html">Studio</a> in Safari, tap Share, then Add to Home Screen.</p>
 <div class="cols top"><div><h3>Install on Windows</h3><ol><li>Extract the zip.</li><li>Run CapyScript Studio.exe.</li><li>If Windows warns you, choose More info, then Run anyway.</li></ol></div><div><h3>Install on Android</h3><ol><li>Open the APK.</li><li>Allow installs from your browser.</li><li>Tap Install.</li></ol></div></div></div></section>
 <section><div class="w"><h2>Questions</h2><details><summary>What is missing in Lite?</summary><p>Editing, chance and loot commands, sound, effects, lessons, the model workshop and CapyOS. Its physics is much simpler.</p></details><details><summary>Why is the Windows download so small?</summary><p>It uses Microsoft Edge WebView2, which most PCs already have.</p></details></div></section>
+<section id="reviews"><div class="w"><h2>Reviews</h2><p class="sub" id="rvWhere"></p>
+<span class="stars" id="rvStars" role="img"></span> <b id="rvNum"></b><input id="rvScore" type="range" min="0" max="10" value="10" aria-label="Rating in half stars">
+<input id="rvName" maxlength="30" placeholder="Your name" aria-label="Your name"><textarea id="rvText" rows="3" maxlength="500" placeholder="Write your review" aria-label="Your review"></textarea>
+<a class="btn" id="rvPost" role="button" tabindex="0" onkeydown="if(event.key==='Enter')this.click()">Post review</a><p id="rvMsg" role="status"></p><div id="rvList"></div></div></section>
 <footer><div class="w">CapyScript Studio</div></footer>
 <div id="note" hidden></div>
 <script>
 /* Inside CapyOS the files aren't local, so downloads open the public website. Put its address here. */
 const SITE='';
+/* the browser Studio is offered on Apple devices only; Windows and Android use the apps */
+if(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&!/Android|Windows/.test(navigator.userAgent))document.querySelectorAll('.apple').forEach(e=>e.hidden=false),document.querySelectorAll('.other').forEach(e=>e.hidden=true);
 if(window!==parent)document.querySelectorAll('a.get').forEach(a=>a.onclick=e=>{e.preventDefault();
   if(SITE)return parent.postMessage({capyOpen:SITE},'*');
   note.hidden=false;note.textContent="The download website isn't online yet.";setTimeout(()=>note.hidden=true,4000)});
-</script></body></html>
+</script><script src="reviews.js"></script></body></html>
