@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CapyScript Studio</title><link rel="icon" href="icon.png">
+<style>
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}body{font:16px/1.55 "Segoe UI",system-ui,sans-serif;background:#fff;color:#1a1a1d}
+nav{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:18px;align-items:center;padding:10px 5vw;background:#fff;border-bottom:1px solid #1a1a1d}
+nav b{display:flex;gap:8px;align-items:center;margin-right:auto}nav img{width:30px}nav a{color:#1a1a1d;text-decoration:none;font-weight:600}
+a.btn{display:inline-block;padding:12px 22px;background:#c8101a;color:#fff!important;border:2px solid #c8101a;font-weight:600;text-decoration:none}a.btn.alt{background:#fff;color:#c8101a!important}
+header{background:#c8101a;color:#fff;padding:56px 5vw 0;text-align:center}h1{font-size:clamp(32px,6vw,60px);line-height:1.08}header p{margin:14px 0 24px}
+header a.btn{background:#fff;color:#c8101a!important;border-color:#fff;margin:4px}
+.shot{display:block;width:100%;max-width:1000px;border:1px solid #1a1a1d}header .shot{margin:36px auto 0}
+section{padding:52px 5vw;max-width:1100px;margin:auto}h2{font-size:28px;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));border-top:1px solid #1a1a1d;border-left:1px solid #1a1a1d}
+.grid div{padding:20px;border-right:1px solid #1a1a1d;border-bottom:1px solid #1a1a1d}h3{color:#c8101a;margin-bottom:4px}
+pre{background:#1a1a1d;color:#fff;padding:20px;overflow:auto;border-left:6px solid #c8101a}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}.two>div{border:1px solid #1a1a1d;padding:24px}.two .btn{display:block;text-align:center;margin:14px 0}
+#note{position:fixed;bottom:0;left:0;right:0;background:#1a1a1d;color:#fff;padding:12px 5vw}
+</style></head><body>
+<nav><b><img src="icon.png" alt="">CapyScript Studio</b><a href="#features">Features</a><a href="#code">Code</a><a href="#download">Download</a></nav>
+<header><h1>Script a 3D game in plain words</h1><p>Type a line, press Run, and watch it happen.</p><a class="btn" href="#download">Download</a><a class="btn" href="#features">See what it does</a><img class="shot" src="studio.png" alt="The CapyScript editor beside a 3D scene of colored crates"></header>
+<section id="features"><h2>What you get</h2><div class="grid">
+<div><h3>Plain-word scripting</h3>Spawn parts, set rules and react to keys and clicks. JavaScript, Python and Lua work too.</div>
+<div><h3>Physics</h3>Bounce, friction, mass, ropes, springs and hinges.</div>
+<div><h3>Random tools</h3>Dice, percent chances, weighted loot, scatter and repeatable seeds.</div>
+<div><h3>Effects and sound</h3>Fire, confetti, portals and built-in sound effects.</div>
+<div><h3>Game screens</h3>Text, buttons and health bars you can preview before running.</div>
+<div><h3>Model workshop</h3>Build models from basic shapes and export them as script.</div>
+<div><h3>Lessons</h3>Step-by-step Learn pages and a "How do I make...?" browser.</div>
+<div><h3>CapyOS</h3>A desktop with a browser, notes, calculator, paint, snake and clock.</div></div></section>
+<section id="code"><h2>A whole loot game</h2><pre>spawn part ground at 0 -0.5 0 size 40x1x40 anchored white
+scatter box crate 25 30
+when key r then
+  weighted loot 70:1 25:2 5:3
+  if chance 30 then
+    randomcolor crate
+  end
+  say you got loot {loot}
+end</pre></section>
+<section><h2>Your own desktop inside the studio</h2><img class="shot" src="os.png" alt="The CapyOS desktop with its app icons"></section>
+<section id="download"><h2>Download</h2><div class="two">
+<div><h3>Windows</h3>Windows 10 or 11, 64-bit, about 2 MB.<a class="btn get" href="downloads/CapyScript-Studio-Windows.zip" download>Download for Windows</a>Extract the zip and run CapyScript Studio.exe. If Windows warns you, choose More info, then Run anyway.</div>
+<div><h3>Android</h3>Android 7 or newer, about 1 MB.<a class="btn get" href="downloads/CapyScript-Studio.apk" download>Download for Android</a>Open the APK, allow installs from your browser, then tap Install.</div>
+<div><h3>Source code</h3>Read it or change it.<a class="btn alt get" href="downloads/CapyScript-source.zip" download>Download source</a>A zip of the studio's files.</div></div></section>
+<div id="note" hidden></div>
+<script>
+/* Inside CapyOS the files aren't local, so downloads open the public website. Put its address here. */
+const SITE='';
+if(window!==parent)document.querySelectorAll('a.get').forEach(a=>a.onclick=e=>{e.preventDefault();
+  if(SITE)return parent.postMessage({capyOpen:SITE},'*');
+  note.hidden=false;note.textContent="The download website isn't online yet.";setTimeout(()=>note.hidden=true,4000)});
+</script></body></html>
