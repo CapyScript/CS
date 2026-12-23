@@ -1,6 +1,6 @@
 /* Studio 2.0: block mode, new commands, model workshop, shape-true collision, update button */
 (()=>{
-const VERSION='2.3';
+const VERSION='2.4';
 const UPDATE_URL=''; /* packaged apps: put your website here, e.g. https://you.github.io/capyscript/ */
 const $=i=>document.getElementById(i),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const el=(tag,cls,parent,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;parent&&parent.append(n);return n};
@@ -24,7 +24,7 @@ body.easy :is(#codeWrap,#pal,details){display:none!important}body:not(.easy) #bl
 const DEFS=[
 ['Make','#2563a8','spawn {box|ball|cylinder|cone|pyramid|torus} {thing} at {0} {3} {0} size {2} color {red}'],
 ['Make','#2563a8','spawn part {ground} at {0} {-0.5} {0} size {30x1x30} anchored color {gray}'],
-['Make','#2563a8','spawn model {MyModel} at {0} {3} {0}'],
+['Make','#2563a8','spawn model {MyModel} at {0} {3} {0}'],['Make','#2563a8','animate {MyModel} play'],
 ['Make','#2563a8','terrain {hills} {40} {4} {green}'],['Make','#2563a8','clone {thing} {copy} {3} {3} {0}'],
 ['Events','#a86412','when start then'],['Events','#a86412','when key {space} then'],['Events','#a86412','while key {up} then'],['Events','#a86412','when {player} touches {thing} then'],['Events','#a86412','every {2} seconds then'],
 ['Control','#8a3fb0','repeat {5} times then'],['Control','#8a3fb0','if {score > 5} then'],['Control','#8a3fb0','else'],['Control','#8a3fb0','when {score >= 10} then'],['Control','#8a3fb0','wait {1}'],
@@ -160,7 +160,7 @@ function spawnModel(m,line){const found=findModel(m[1]);if(!found){log('Line '+l
   const parts=found.parts.map(p=>({...p,p:p.p.map(v=>v*s)})),g=geoOf(parts);g.computeBoundingBox();const c=g.boundingBox.getCenter(V());g.translate(-c.x,-c.y,-c.z);
   for(const p of parts)p.p=p.p.map((v,i)=>v-c.getComponent(i%3));
   const b=body(as?as[1]:found.name,'model',g,at?at.slice(1,4).map(val):[0,3,0],'white',/\b(anchored|static)\b/i.test(r));
-  b.m.material.vertexColors=true;b.cap=parts;b.g=/\bghost\b/i.test(r);
+  b.m.material.vertexColors=true;b.cap=parts;b.anim=found.anim;b.unit=s;b.g=/\bghost\b/i.test(r);
   const rot=r.match(/\brotated\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)/i);if(rot)rot.slice(1).forEach((v,i)=>setRot(b,i,+v));
   b.src={line,p:b.p.clone()}}
 const exec1=exec;exec=n=>{const m=n.cmd.match(MODEL);if(!m)return exec1(n);curLine=n.line;try{spawnModel(m,n.line)}catch(e){log('Line '+n.line+': '+e.message)}};
@@ -169,7 +169,7 @@ EXT.terrain=w=>{const[,name='hills',size='40',height='4',col='green']=w,s=Math.m
   g.computeBoundingBox();const mid=(g.boundingBox.min.y+g.boundingBox.max.y)/2;g.translate(0,-mid,0);g.computeVertexNormals();
   body(name,'terrain',g,[0,mid,0],col,true).field={n,size:s,h:h.map(y=>y-mid+(g.boundingBox.max.y-g.boundingBox.min.y)/2)}};
 EXT.clone=w=>{const o=B(w[1])[0];if(!o||!w[2]){log('Use: clone NAME NEWNAME x y z');return}const m=o.m.clone(false);m.material=o.m.material.clone();scene.add(m);
-  bodies.push({...o,id:++uid,name:w[2],aka:[],m,p:w.length>5?V(val(w[3]),val(w[4]),val(w[5])):o.p.clone().add(V(2,0,0)),v:V(),w:V(),h:o.h.clone(),sp:o.sp.clone(),an:[],tw:null,ctl:null,ck:null,cs:null,wg:0})};
+  bodies.push({...o,id:++uid,name:w[2],aka:[],m,p:w.length>5?V(val(w[3]),val(w[4]),val(w[5])):o.p.clone().add(V(2,0,0)),v:V(),w:V(),h:o.h.clone(),sp:o.sp.clone(),an:[],tw:null,ctl:null,ck:null,cs:null,wg:0,play:null})};
 EXT.resize=w=>EXT.scale(['scale',w[1],w[2]]);
 EXT.distance=w=>{const a=B(w[1])[0],b=B(w[2])[0];if(a&&b)setV(w[3]||'distance',+a.p.distanceTo(b.p).toFixed(2))};
 CMDS.push('terrain','clone','resize','distance');
@@ -186,6 +186,36 @@ const exec2=exec;exec=n=>{const w=n.cmd.match(WEATHER);if(w)return exec2({...n,c
   return exec2({...n,cmd:`spawn ${kind} ${name||shape.toLowerCase()} at ${(R()*8-4).toFixed(1)} 5 ${(R()*8-4).toFixed(1)} size ${s} color ${(col||'orange').toLowerCase()}`})};
 const known1=knownThings;knownThings=L=>{const k=known1(L);for(const t of L){const m=t.match(WORDS);if(m)k.names.add((m[4]||m[3]).toLowerCase())}return k};
 const check0=analyze;analyze=src=>{const L=src.split('\n');return check0(src).filter(x=>!WORDS.test(L[x.line-1]||'')&&!WEATHER.test(L[x.line-1]||''))};
+
+/* ---------- keyframe animations ---------- */
+const copyPose=q=>({p:[...q.p],r:[...q.r],s:[...q.s]});
+/* the pose at time t; a looping animation eases back to its first key after the last one */
+function poseAt(a,t){const k=a.keys;if(!k.length)return{p:[0,0,0],r:[0,0,0],s:[1,1,1]};
+  let from=k[0],to=k[0],u=0,wrap=false;const last=k[k.length-1];
+  if(t>=last.t){from=to=last;if(a.loop&&a.len>last.t){to=k[0];u=(t-last.t)/(a.len-last.t+k[0].t);wrap=true}}
+  else if(t>k[0].t){const i=k.findIndex(q=>q.t>t);from=k[i-1];to=k[i];u=(t-from.t)/(to.t-from.t)}
+  else if(a.loop&&k.length>1&&t<k[0].t){from=last;to=k[0];u=(a.len-last.t+t)/(a.len-last.t+k[0].t);wrap=true}
+  const mix=(x,y)=>x+(y-x)*u,turn=(x,y)=>x+(wrap?((y-x)%360+540)%360-180:y-x)*u;
+  return{p:from.p.map((v,j)=>mix(v,to.p[j])),r:from.r.map((v,j)=>turn(v,to.r[j])),s:from.s.map((v,j)=>mix(v,to.s[j]))}}
+
+/* "animate NAME play" (add "once" to stop at the end); "stopanim NAME" ends it */
+const PLAY=/^\s*animate\s+(\S+)\s+play(\s+once)?\s*$/i;
+const release=b=>{const q=b.play;if(!q)return;b.play=null;b.st=q.st;b.m.rotation.copy(q.rot);b.m.scale.copy(q.scale)};
+const exec3=exec;exec=n=>{const m=n.cmd.match(PLAY),stopping=n.cmd.match(/^\s*stopanim\s+(\S+)/i);
+  if(stopping){exec3(n);B(stopping[1]).forEach(release);return}
+  if(!m)return exec3(n);curLine=n.line;const list=B(m[1]);if(!list.length)return log('Line '+n.line+': nothing is called "'+m[1]+'"');
+  for(const b of list){if(!b.anim||!b.anim.keys.length){log('Line '+n.line+': '+b.name+' has no animation. Make one with Animate in the model workshop.');continue}
+    release(b);b.play={t:0,once:!!m[2],st:b.st,p:b.p.clone(),rot:b.m.rotation.clone(),scale:b.m.scale.clone()};
+    if(!b.ctl){b.st=true;b.v.set(0,0,0)}}};
+const preStep1=preStep;preStep=dt=>{for(const b of bodies){const q=b.play;if(!q)continue;const a=b.anim;q.t+=dt;
+    const done=(q.once||!a.loop)&&q.t>=a.len;const k=poseAt(q.once?{...a,loop:false}:a,done?a.len:a.loop&&!q.once?q.t%a.len:q.t);
+    /* a player you control keeps its own movement and only turns and scales */
+    if(!b.ctl){b.p.set(q.p.x+k.p[0]*b.unit,q.p.y+k.p[1]*b.unit,q.p.z+k.p[2]*b.unit);b.v.set(0,0,0)}
+    b.m.rotation.set(q.rot.x+k.r[0]*Math.PI/180,q.rot.y+k.r[1]*Math.PI/180,q.rot.z+k.r[2]*Math.PI/180);
+    b.m.scale.set(q.scale.x*k.s[0],q.scale.y*k.s[1],q.scale.z*k.s[2]);
+    if(done)b.play=null}
+  preStep1(dt)};
+const check1=analyze;analyze=src=>{const L=src.split('\n');return check1(src).filter(x=>!PLAY.test(L[x.line-1]||''))};
 
 /* ---------- model workshop ---------- */
 let ws=null;
@@ -205,7 +235,7 @@ function workshop(){if(ws){ws.hidden=false;return}
   let parts=[],cur=null,tool='orbit',yaw=.7,pitch=.5,far=9,undo=[],redo=[],mirror=false,wire=false,axis=-1,sel=new Set(),down=null;
   const say=t=>msg.textContent=t;
   const info=()=>{stat.textContent=cur?`Points ${cur.p.length/3} | Faces ${cur.i.length/3} | Divided ${cur.lv||0}x | Selected ${sel.size}`:'No part'};
-  const marks=()=>{dots.visible=!!cur&&showDots&&tool!=='paint'&&tool!=='erase';plane.visible=mirror;info();if(!cur||!dots.visible)return;const g=dots.geometry,c=[];for(let v=0;v<cur.p.length/3;v++)c.push(...(sel.has(v)?[1,1,1]:[1,.22,0]));g.dispose();dots.geometry=new T.BufferGeometry();dots.geometry.setAttribute('position',new T.Float32BufferAttribute(cur.p,3));dots.geometry.setAttribute('color',new T.Float32BufferAttribute(c,3))};
+  const marks=()=>{dots.visible=!an&&!!cur&&showDots&&tool!=='paint'&&tool!=='erase';plane.visible=!an&&mirror;if(!an)info();if(!cur||!dots.visible)return;const g=dots.geometry,c=[];for(let v=0;v<cur.p.length/3;v++)c.push(...(sel.has(v)?[1,1,1]:[1,.22,0]));g.dispose();dots.geometry=new T.BufferGeometry();dots.geometry.setAttribute('position',new T.Float32BufferAttribute(cur.p,3));dots.geometry.setAttribute('color',new T.Float32BufferAttribute(c,3))};
   const render=()=>{if(ws.hidden)return;const w=box.clientWidth,h=box.clientHeight;r.setSize(w,h);cm.aspect=w/h;cm.updateProjectionMatrix();
     cm.position.set(far*Math.sin(yaw)*Math.cos(pitch),far*Math.sin(pitch)+1,far*Math.cos(yaw)*Math.cos(pitch));cm.lookAt(0,1,0);marks();r.render(sc,cm)};
   new ResizeObserver(render).observe(box);
@@ -220,7 +250,7 @@ function workshop(){if(ws){ws.hidden=false;return}
   const group=t=>{const d=el('div','',side);el('b','',d,t);return d};
   const slider=(g,t,min,max,v,step=.05)=>{const l=el('label','',g,t),i=el('input','',l);i.type='range';i.min=min;i.max=max;i.step=step;i.value=v;return i};
 
-  btn(top,'Undo',()=>back(undo,redo));btn(top,'Redo',()=>back(redo,undo));
+  btn(top,'Undo',()=>an?ahistory(an.undo,an.redo):back(undo,redo));btn(top,'Redo',()=>an?ahistory(an.redo,an.undo):back(redo,undo));
   const wb=btn(top,'Wireframe',()=>{wire=!wire;wb.classList.toggle('on',wire);parts.forEach(m=>m.mesh.material.wireframe=wire);render()});
   const mb_=btn(top,'Mirror',()=>{mirror=!mirror;mb_.classList.toggle('on',mirror);render()});
   const pb=btn(top,'Points',()=>{showDots=!showDots;pb.classList.toggle('on',showDots);render()});pb.classList.add('on');
@@ -256,16 +286,16 @@ function workshop(){if(ws){ws.hidden=false;return}
   const size=slider(g,'Size',.05,2,.5),power=slider(g,'Strength',.05,1,.5),soft=slider(g,'Splatter',0,1,0);
   btn(g,'Fill part',()=>{if(!cur)return;snap();const c=new T.Color(color.value);for(let i=0;i<cur.c.length;i+=3)c.toArray(cur.c,i);refresh(cur);render()});
 
-  const name=el('input','',bot);name.placeholder='Model name';name.maxLength=30;let sure='';
+  const name=el('input','',bot);name.placeholder='Model name';name.maxLength=30;let sure='',imported;
   btn(bot,'Publish',()=>{const n=name.value.trim();if(!/^[A-Za-z_]\w*$/.test(n))return say('Use one word: letters, numbers or _.');if(!parts.length)return say('Add a shape first.');
-    const old=findModel(n),L=lib();if(old&&sure!==n){sure=n;return say('Press Publish again to replace '+old.name+'.')}if(old)delete L[old.name];L[n]={parts:data()};
-    try{store(L)}catch(e){return say('Model storage is full. Delete a model or divide less.')}sure='';fill();say('Published. In a script: spawn model '+n)});
+    const old=findModel(n),L=lib();if(old&&sure!==n){sure=n;return say('Press Publish again to replace '+old.name+'.')}if(old)delete L[old.name];L[n]={parts:data(),anim:old?old.anim:imported};
+    try{store(L)}catch(e){return say('Model storage is full. Delete a model or divide less.')}sure='';imported=undefined;fill();mine.value=n;ready();say('Published. In a script: spawn model '+n)});
   const mine=el('select','',bot),fill=()=>{mine.textContent='';el('option','',mine,'My models').value='';for(const k in lib())el('option','',mine,k)};fill();
-  mine.onchange=()=>{const m=findModel(mine.value);if(m){snap();name.value=m.name;load(m.parts)}};
-  btn(bot,'Delete model',()=>{const L=lib(),n=mine.value;if(!n)return say('Pick a model first.');if(sure!=='del'+n){sure='del'+n;return say('Press again to delete '+n+'.')}delete L[n];store(L);fill();say('Deleted '+n)});
+  mine.onchange=()=>{const m=findModel(mine.value);if(m){snap();name.value=m.name;imported=undefined;load(m.parts)}ready()};
+  btn(bot,'Delete model',()=>{const L=lib(),n=mine.value;if(!n)return say('Pick a model first.');if(sure!=='del'+n){sure='del'+n;return say('Press again to delete '+n+'.')}delete L[n];store(L);fill();ready();say('Deleted '+n)});
   const file=el('input','',bot);file.type='file';file.accept='.capymodel,.json';file.hidden=true;
-  btn(bot,'Export',()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({parts:data()})]));a.download=(name.value||'model')+'.capymodel';a.click()});
-  btn(bot,'Import',()=>file.click());file.onchange=()=>file.files[0]?.text().then(t=>{try{const d=JSON.parse(t).parts;snap();load(d);say('Imported.')}catch(e){say('That file is not a CapyScript model.')}});
+  btn(bot,'Export',()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({parts:data(),anim:findModel(name.value.trim())?.anim})]));a.download=(name.value||'model')+'.capymodel';a.click()});
+  btn(bot,'Import',()=>file.click());file.onchange=()=>file.files[0]?.text().then(t=>{try{const d=JSON.parse(t);snap();load(d.parts);imported=d.anim;mine.value='';ready();say('Imported. Press Publish to use it.')}catch(e){say('That file is not a CapyScript model.')}file.value=''});
 
   const rect=()=>r.domElement.getBoundingClientRect();
   const cast_=e=>{const q=rect();ray.setFromCamera(new T.Vector2((e.clientX-q.left)/q.width*2-1,1-(e.clientY-q.top)/q.height*2),cm);return ray.intersectObjects(parts.map(m=>m.mesh))[0]};
@@ -291,6 +321,7 @@ function workshop(){if(ws){ws.hidden=false;return}
     else{const n=hit.face.normal,k=(tool==='pull'?1:-1)*s*R_*.15;for(const{i,flip,w}of list){cur.p[i]+=n.x*k*w*flip;cur.p[i+1]+=n.y*k*w;cur.p[i+2]+=n.z*k*w}}
     if(!later)refresh(cur)}
   r.domElement.onpointerdown=e=>{ws.focus();r.domElement.setPointerCapture(e.pointerId);down={x:e.clientX,y:e.clientY,mode:'orbit'};if(e.button)return;
+    if(an){if(atool!=='look'){stop();down.mode='pose'}return}
     if(tool==='points'&&cur){const q=pointAt(e);if(q.v>=0){if(e.shiftKey)sel.has(q.v)?sel.delete(q.v):sel.add(q.v);else if(!sel.has(q.v))sel=new Set([q.v]);snap();down.mode='drag';down.pr=pairs([...sel]);down.depth=q.depth;render();return}}
     const hit=cast_(e);if(!hit){if(sel.size){sel.clear();render()}return}
     const m=parts.find(m=>m.mesh===hit.object);if(m!==cur){cur=m;sel.clear()}if(tool==='orbit'||tool==='points'){render();return}
@@ -298,6 +329,7 @@ function workshop(){if(ws){ws.hidden=false;return}
     snap();down.mode=tool;down.depth=hit.distance;if(tool==='grab')down.list=near(hit.point,+size.value);else if(tool==='extrude'){const o=mirror?twin(hit.faceIndex):-1;down.ex=[extrude(hit)];if(o>=0&&!down.ex[0].faces.has(o*3))down.ex.push(extrude({faceIndex:o}))}else if(tool!=='move'){if(painting())fine();dab(hit)}render()};
   r.domElement.onpointermove=e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y,px=down.x,py=down.y;down.x=e.clientX;down.y=e.clientY;
     if(down.mode==='orbit'){yaw-=dx*.008;pitch=Math.max(-1.4,Math.min(1.4,pitch+dy*.008))}
+    else if(down.mode==='pose')return adrag(dx,dy);
     else{const k=2*down.depth*Math.tan(25*Math.PI/180)/box.clientHeight,d=V().setFromMatrixColumn(cm.matrixWorld,0).multiplyScalar(dx*k).addScaledVector(V().setFromMatrixColumn(cm.matrixWorld,1),-dy*k);
       if(axis>=0)for(let j=0;j<3;j++)if(j!==axis)d.setComponent(j,0);
       const shift=(i,w,flip=1)=>{cur.p[i]+=d.x*w*flip;cur.p[i+1]+=d.y*w;cur.p[i+2]+=d.z*w};
@@ -313,8 +345,70 @@ function workshop(){if(ws){ws.hidden=false;return}
   let pinch=0;r.domElement.addEventListener('gesturestart',e=>{e.preventDefault();pinch=far});r.domElement.addEventListener('gesturechange',e=>{e.preventDefault();far=Math.max(3,Math.min(40,pinch/e.scale));render()});
   ws.addEventListener('keyup',e=>e.stopPropagation());
   ws.addEventListener('keydown',e=>{e.stopPropagation();if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
-    if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?back(redo,undo):back(undo,redo)}else if(k==='g')pick('points');else if(k==='e')pick('extrude');else if('xyz'.includes(k)){axis='xyz'.indexOf(k);ab.textContent='Axis: '+k.toUpperCase()}});
-  add(new T.BoxGeometry(2,2,2));undo=[];pick('orbit')}
+    if((e.ctrlKey||e.metaKey)&&(k==='z'||k==='y')){e.preventDefault();const again=e.shiftKey||k==='y';an?ahistory(again?an.redo:an.undo,again?an.undo:an.redo):again?back(redo,undo):back(undo,redo)}else if(an){if(k===' '){e.preventDefault();an.playing?stop():start()}else if(k==='k')make.onclick();else if('xyz'.includes(k)){axis='xyz'.indexOf(k);ab.textContent='Axis: '+k.toUpperCase()}}else if(k==='g')pick('points');else if(k==='e')pick('extrude');else if('xyz'.includes(k)){axis='xyz'.indexOf(k);ab.textContent='Axis: '+k.toUpperCase()}});
+  /* ---------- animate: move, turn and scale a finished (published) model with keyframes ---------- */
+  let an=null;
+  el('style','',document.head,`#ws [hidden]{display:none!important}#ws button:disabled{opacity:.45}#ws .side input[type=number]{flex:1;width:0;min-width:0}#ws .bot input.time{flex:1;width:auto;min-width:160px}#ws .keys{display:flex;flex-wrap:wrap;gap:4px;width:100%;align-items:center}`);
+  const aside=el('div','side',null),abot=el('div','bot',null);ws.insertBefore(aside,box);ws.append(abot);aside.hidden=abot.hidden=true;
+  const rig=new T.Group();sc.add(rig);
+  const animBtn=btn(top,'Animate',()=>an?leave():enter());top.insertBefore(animBtn,stat);
+  /* only a published model with no unpublished changes can be animated */
+  const chosen=()=>mine.value?findModel(mine.value):null;
+  const ready=()=>{animBtn.disabled=!an&&!chosen();animBtn.title=animBtn.disabled?'Finish your model, press Publish, then select it in My models':'Animate the selected model'};
+  const group2=t=>{const d=el('div','',aside);el('b','',d,t);return d};
+  let ag=group2('Animate tool');const atools={};let atool='look';
+  const apick=id=>{atool=id;for(const k in atools)atools[k].classList.toggle('on',k===id)};
+  for(const[id,t]of[['look','Look'],['p','Move'],['r','Rotate'],['s','Scale']])atools[id]=btn(ag,t,()=>apick(id));
+  const fields={};
+  for(const[k,t,step]of[['p','Position X Y Z',.1],['r','Rotation X Y Z (degrees)',5],['s','Scale X Y Z',.1]]){const d=group2(t);fields[k]=[0,1,2].map(j=>{const i=el('input','',d);i.type='number';i.step=step;i.setAttribute('aria-label',t.split(' ')[0]+' '+'XYZ'[j]);
+    i.oninput=()=>{const v=parseFloat(i.value);if(!an||!Number.isFinite(v))return;stop();an.pose[k][j]=k==='s'?Math.max(.05,v):v;dirty(i)};return i})}
+  ag=group2('Keyframes');
+  const make=btn(ag,'Make keyframe',()=>{stop();akeep();const t=an.t,key={t,...copyPose(an.pose)},i=an.a.keys.findIndex(q=>Math.abs(q.t-t)<.005);
+    if(i<0)an.a.keys.push(key);else an.a.keys[i]=key;an.a.keys.sort((a,b)=>a.t-b.t);if(asave())say('Keyframe saved at '+t.toFixed(2)+'s.');show()});
+  btn(ag,'Delete keyframe',()=>{stop();const i=an.a.keys.findIndex(q=>Math.abs(q.t-an.t)<.005);if(i<0)return say('Pick a keyframe first.');akeep();an.a.keys.splice(i,1);if(asave())say('Keyframe deleted.');seek(an.t)});
+  const llen=el('label','',ag,'Length (seconds)'),len=el('input','',llen);len.type='number';len.min=.5;len.max=60;len.step=.5;
+  len.onchange=()=>{stop();akeep();const last=an.a.keys.length?an.a.keys[an.a.keys.length-1].t:0;an.a.len=Math.max(.5,last,Math.min(60,parseFloat(len.value)||2));asave();seek(Math.min(an.t,an.a.len))};
+  const lloop=el('label','',ag,'Loop'),loopBox=el('input','',lloop);loopBox.type='checkbox';loopBox.onchange=()=>{stop();akeep();an.a.loop=loopBox.checked;asave();seek(an.t)};
+
+  const play=btn(abot,'Play',()=>an.playing?stop():start());
+  btn(abot,'◀ Key',()=>jump(-1));btn(abot,'Key ▶',()=>jump(1));
+  const time=el('input','time',abot);time.type='range';time.min=0;time.step=.05;time.setAttribute('aria-label','Time');time.oninput=()=>{stop();seek(+time.value)};
+  const clock=el('b','',abot),keys_=el('div','keys',abot);
+
+  const apply=()=>{const{p,r:rot,s}=an.pose;rig.position.set(an.c.x+p[0],an.c.y+p[1],an.c.z+p[2]);rig.rotation.set(...rot.map(v=>v*Math.PI/180));rig.scale.set(...s)};
+  const readout=skip=>{for(const k in fields)fields[k].forEach((i,j)=>{if(i!==skip)i.value=+an.pose[k][j].toFixed(2)})};
+  const dirty=skip=>{apply();readout(skip);say('Press Make keyframe to keep this pose.');render()};
+  const show=()=>{apply();readout();len.value=an.a.len;loopBox.checked=an.a.loop;time.max=an.a.len;time.value=an.t;clock.textContent=an.t.toFixed(2)+'s / '+an.a.len+'s';
+    keys_.textContent='';el('b','',keys_,'Keyframes:');if(!an.a.keys.length)el('span','',keys_,'none yet');
+    for(const q of an.a.keys){const b=btn(keys_,q.t.toFixed(2)+'s',()=>{stop();seek(q.t)});b.classList.toggle('on',Math.abs(q.t-an.t)<.005)}render()};
+  const seek=t=>{an.t=+t.toFixed(3);an.pose=poseAt(an.a,an.t);show()};
+  const jump=dir=>{stop();const list=an.a.keys.map(q=>q.t),t=dir>0?list.find(x=>x>an.t+.005):[...list].reverse().find(x=>x<an.t-.005);if(t!=null)seek(t)};
+  const stop=()=>{if(!an||!an.playing)return;cancelAnimationFrame(an.playing);an.playing=0;play.textContent='Play';an.t=Math.round(an.t*20)/20;seek(Math.min(an.t,an.a.len))};
+  const start=()=>{if(!an.a.keys.length)return say('Make a keyframe first.');if(an.t>=an.a.len-.01)an.t=0;play.textContent='Pause';let last=performance.now();
+    const tick=now=>{if(!an||!an.playing)return;an.t+=Math.min(.1,(now-last)/1000);last=now;const end=an.t>=an.a.len;if(end)an.t=an.a.loop?an.t%an.a.len:an.a.len;
+      if(ws.hidden||(end&&!an.a.loop))return stop();an.pose=poseAt(an.a,an.t);show();an.playing=requestAnimationFrame(tick)};an.playing=requestAnimationFrame(tick)};
+  const akeep=()=>{an.undo.push(JSON.stringify(an.a));if(an.undo.length>60)an.undo.shift();an.redo=[]};
+  const asave=()=>{const L=lib();if(!L[an.name])return false;L[an.name].anim=an.a;try{store(L);return true}catch(e){say('Model storage is full. The animation was not saved.');return false}};
+  const ahistory=(from,to)=>{stop();if(!from.length)return;to.push(JSON.stringify(an.a));an.a=JSON.parse(from.pop());asave();seek(Math.min(an.t,an.a.len))};
+
+  function enter(){const m=chosen();if(!m)return say('Finish your model, press Publish, then select it in My models.');
+    if(JSON.stringify(data())!==JSON.stringify(m.parts.map(p=>({p:p.p,i:p.i,c:p.c,f:p.f,lv:p.lv||0}))))return say('You changed this model. Press Publish first.');
+    const b=new T.Box3();for(const q of parts)b.expandByObject(q.mesh);const c=b.getCenter(V());
+    for(const q of parts){rig.add(q.mesh);q.mesh.position.copy(c).negate()}
+    an={name:m.name,c,t:0,playing:0,undo:[],redo:[],a:{len:2,loop:true,keys:[],...JSON.parse(JSON.stringify(m.anim||{}))}};
+    side.hidden=bot.hidden=true;aside.hidden=abot.hidden=false;for(const x of[wb,mb_,pb])x.hidden=true;plane.visible=false;sel.clear();down=null;
+    animBtn.textContent='Back to modeling';animBtn.classList.add('on');stat.textContent='Animating '+m.name;apick('look');ready();seek(0);say('Pick a time, pose your model, then press Make keyframe.')}
+  function leave(){stop();for(const q of parts){sc.add(q.mesh);q.mesh.position.set(0,0,0)}
+    an=null;down=null;side.hidden=bot.hidden=false;aside.hidden=abot.hidden=true;for(const x of[wb,mb_,pb])x.hidden=false;
+    animBtn.textContent='Animate';animBtn.classList.remove('on');ready();say('');render()}
+  function adrag(dx,dy){const p=an.pose;
+    if(atool==='p'){const q=2*far*Math.tan(25*Math.PI/180)/box.clientHeight,d=V().setFromMatrixColumn(cm.matrixWorld,0).multiplyScalar(dx*q).addScaledVector(V().setFromMatrixColumn(cm.matrixWorld,1),-dy*q);
+      for(let j=0;j<3;j++)if(axis<0||axis===j)p.p[j]+=d.getComponent(j)}
+    else if(atool==='r'){if(axis<0){p.r[1]+=dx*.6;p.r[0]+=dy*.6}else p.r[axis]+=(dx-dy)*.6}
+    else{const f=Math.exp((dx-dy)*.006);for(let j=0;j<3;j++)if(axis<0||axis===j)p.s[j]=Math.max(.05,Math.min(20,p.s[j]*f))}
+    dirty()}
+
+  add(new T.BoxGeometry(2,2,2));undo=[];pick('orbit');ready()}
 $('mb').onclick=workshop;
 
 /* ---------- update button ---------- */
