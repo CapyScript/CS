@@ -1476,7 +1476,7 @@ setInterval(paint,250);
 /* ===== logo look + surface text / surface buttons ===== */
 ren.toneMapping=T.NoToneMapping;
 const FACES={front:[0,0,1,0],right:[1,0,0,Math.PI/2],back:[0,0,-1,Math.PI],left:[-1,0,0,-Math.PI/2],top:[0,1,0,0],bottom:[0,-1,0,0]},SIDES=['front','right','back','left'];
-function logoGlow(m){const p=m.geometry.parameters;
+function logoGlow(m){if(m.userData.noEdges)return;const p=m.geometry.parameters;
   const edge=new T.LineSegments(new T.EdgesGeometry(m.geometry),new T.LineBasicMaterial({color:0x000000,transparent:true,opacity:.22}));edge.raycast=()=>{};m.add(edge);}
 function faceText(m,face,text,color,bg,btn){const p=m.geometry.parameters,[x,y,z,ry]=FACES[face],flat=y!==0,
   w=x?p.depth:p.width,ht=flat?p.depth:p.height,k=512/Math.max(w,ht),c=document.createElement('canvas');

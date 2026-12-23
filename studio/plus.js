@@ -153,7 +153,7 @@ const lib=()=>{try{return JSON.parse(localStorage.getItem('capyModels'))||{}}cat
 const store=m=>localStorage.setItem('capyModels',JSON.stringify(m));
 const findModel=n=>{const L=lib(),k=Object.keys(L).find(k=>k.toLowerCase()===String(n).toLowerCase());return k&&{name:k,...L[k]}};
 function body(name,shape,geo,pos,col,anchored){spawn({shape:'box',name,p:pos,size:[1,1,1],col,e:.2,st:anchored});const b=bodies[bodies.length-1];
-  b.m.geometry=geo;b.sh=shape;geo.computeBoundingBox();b.h.copy(geo.boundingBox.getSize(V()).multiplyScalar(.5));b.baseH=b.h.clone();return b}
+  b.m.userData.noEdges=true;b.m.geometry=geo;b.sh=shape;geo.computeBoundingBox();b.h.copy(geo.boundingBox.getSize(V()).multiplyScalar(.5));b.baseH=b.h.clone();return b}
 const MODEL=/^\s*(?:spawn|make|create|put)\s+model\s*\(?\s*([A-Za-z_]\w*)\s*\)?(.*)$/i;
 function spawnModel(m,line){const found=findModel(m[1]);if(!found){log('Line '+line+': you have no published model called "'+m[1]+'"');return}
   const r=m[2],at=r.match(/\bat\s+(\S+)\s+(\S+)\s+(\S+)/i),sz=r.match(/\bsize\s+(\S+)/i),as=r.match(/\bas\s+([A-Za-z_]\w*)/i),s=sz?Math.max(.05,Math.min(50,val(sz[1])||1)):1;
@@ -205,7 +205,7 @@ function workshop(){if(ws){ws.hidden=false;return}
   let parts=[],cur=null,tool='orbit',yaw=.7,pitch=.5,far=9,undo=[],redo=[],mirror=false,wire=false,axis=-1,sel=new Set(),down=null;
   const say=t=>msg.textContent=t;
   const info=()=>{stat.textContent=cur?`Points ${cur.p.length/3} | Faces ${cur.i.length/3} | Divided ${cur.lv||0}x | Selected ${sel.size}`:'No part'};
-  const marks=()=>{dots.visible=!!cur&&showDots;plane.visible=mirror;info();if(!cur)return;const g=dots.geometry,c=[];for(let v=0;v<cur.p.length/3;v++)c.push(...(sel.has(v)?[1,1,1]:[1,.22,0]));g.dispose();dots.geometry=new T.BufferGeometry();dots.geometry.setAttribute('position',new T.Float32BufferAttribute(cur.p,3));dots.geometry.setAttribute('color',new T.Float32BufferAttribute(c,3))};
+  const marks=()=>{dots.visible=!!cur&&showDots&&tool!=='paint'&&tool!=='erase';plane.visible=mirror;info();if(!cur||!dots.visible)return;const g=dots.geometry,c=[];for(let v=0;v<cur.p.length/3;v++)c.push(...(sel.has(v)?[1,1,1]:[1,.22,0]));g.dispose();dots.geometry=new T.BufferGeometry();dots.geometry.setAttribute('position',new T.Float32BufferAttribute(cur.p,3));dots.geometry.setAttribute('color',new T.Float32BufferAttribute(c,3))};
   const render=()=>{if(ws.hidden)return;const w=box.clientWidth,h=box.clientHeight;r.setSize(w,h);cm.aspect=w/h;cm.updateProjectionMatrix();
     cm.position.set(far*Math.sin(yaw)*Math.cos(pitch),far*Math.sin(pitch)+1,far*Math.cos(yaw)*Math.cos(pitch));cm.lookAt(0,1,0);marks();r.render(sc,cm)};
   new ResizeObserver(render).observe(box);
@@ -253,7 +253,7 @@ function workshop(){if(ws){ws.hidden=false;return}
   btn(g,'Turn 15°',()=>each(([x,y,z])=>[x*.966+z*.259,y,z*.966-x*.259]));
   g=group('Brush and spray');const color=el('input','',g);color.type='color';color.value='#c8101a';
   for(const c of['#000000','#ffffff','#c8101a','#ff8c00','#ffd400','#2fbf4a','#1f7bff','#8b3dff','#8a5a2b']){const b=btn(g,' ',()=>color.value=c);b.style.background=c;b.style.width='26px';b.title=c}
-  const size=slider(g,'Size',.05,2,.5),power=slider(g,'Strength',.05,1,.5),soft=slider(g,'Splatter',0,1,.5);
+  const size=slider(g,'Size',.05,2,.5),power=slider(g,'Strength',.05,1,.5),soft=slider(g,'Splatter',0,1,0);
   btn(g,'Fill part',()=>{if(!cur)return;snap();const c=new T.Color(color.value);for(let i=0;i<cur.c.length;i+=3)c.toArray(cur.c,i);refresh(cur);render()});
 
   const name=el('input','',bot);name.placeholder='Model name';name.maxLength=30;let sure='';
@@ -280,19 +280,23 @@ function workshop(){if(ws){ws.hidden=false;return}
     for(const t of face)for(const[a,b]of edges(t))if(by.get(key(a,b)).filter(o=>face.has(o)).length===1)walls.push(a,b,up(b),a,up(b),up(a));
     for(const t of face)for(let j=0;j<3;j++)I[t+j]=up(I[t+j]);for(const v of walls)I.push(v);
     const ids=[...copy.values()];for(const v of ids)for(let j=0;j<3;j++)cur.p[v*3+j]+=n.getComponent(j)*.3;refresh(cur);return{ids,n,faces:face}}
-  function dab(hit){const R_=+size.value,s=+power.value,list=near(hit.point,R_);
-    if(tool==='paint'||tool==='erase'){const c=new T.Color(tool==='erase'?'#e1e1e1':color.value),sp=+soft.value;for(const{i,w}of list)if(Math.random()>sp*(1-w)){const k=Math.min(1,s*(sp?w+.2:1));cur.c[i]+=(c.r-cur.c[i])*k;cur.c[i+1]+=(c.g-cur.c[i+1])*k;cur.c[i+2]+=(c.b-cur.c[i+2])*k}}
+  /* paint lives on points, so a part gets finer the first time you draw on it */
+  const painting=()=>tool==='paint'||tool==='erase';
+  const fine=()=>{const long=()=>{for(let t=0;t<cur.i.length;t+=3)for(let j=0;j<3;j++){const a=cur.i[t+j]*3,b=cur.i[t+(j+1)%3]*3;if(Math.hypot(cur.p[a]-cur.p[b],cur.p[a+1]-cur.p[b+1],cur.p[a+2]-cur.p[b+2])>.1)return true}return false};
+    while(cur.i.length*4<=180000&&long())divide()};
+  function dab(hit,later){const R_=+size.value*(painting()?.4:1),s=+power.value,list=near(hit.point,R_);
+    if(tool==='paint'||tool==='erase'){const c=new T.Color(tool==='erase'?'#e1e1e1':color.value),sp=+soft.value;for(const{i,w}of list)if(Math.random()>sp*(1-w)){const k=sp?Math.min(1,s*(w+.2)):1;cur.c[i]+=(c.r-cur.c[i])*k;cur.c[i+1]+=(c.g-cur.c[i+1])*k;cur.c[i+2]+=(c.b-cur.c[i+2])*k}}
     else if(tool==='smooth'){const adj=new Map(list.map(x=>[x.i/3,[0,0,0,0]]));for(let t=0;t<cur.i.length;t+=3)for(let j=0;j<3;j++){const a=adj.get(cur.i[t+j]);if(a)for(const o of[1,2]){const v=cur.i[t+(j+o)%3]*3;for(let q=0;q<3;q++)a[q]+=cur.p[v+q];a[3]++}}
       for(const{i,w}of list){const a=adj.get(i/3);if(a[3])for(let j=0;j<3;j++)cur.p[i+j]+=(a[j]/a[3]-cur.p[i+j])*w*s}}
     else{const n=hit.face.normal,k=(tool==='pull'?1:-1)*s*R_*.15;for(const{i,flip,w}of list){cur.p[i]+=n.x*k*w*flip;cur.p[i+1]+=n.y*k*w;cur.p[i+2]+=n.z*k*w}}
-    refresh(cur)}
+    if(!later)refresh(cur)}
   r.domElement.onpointerdown=e=>{ws.focus();r.domElement.setPointerCapture(e.pointerId);down={x:e.clientX,y:e.clientY,mode:'orbit'};if(e.button)return;
     if(tool==='points'&&cur){const q=pointAt(e);if(q.v>=0){if(e.shiftKey)sel.has(q.v)?sel.delete(q.v):sel.add(q.v);else if(!sel.has(q.v))sel=new Set([q.v]);snap();down.mode='drag';down.pr=pairs([...sel]);down.depth=q.depth;render();return}}
     const hit=cast_(e);if(!hit){if(sel.size){sel.clear();render()}return}
     const m=parts.find(m=>m.mesh===hit.object);if(m!==cur){cur=m;sel.clear()}if(tool==='orbit'||tool==='points'){render();return}
     if(tool==='drop'){const c=new T.Color().fromArray(cur.c,hit.face?cur.i[hit.faceIndex*3]*3:0);color.value='#'+c.getHexString();pick('paint');return}
-    snap();down.mode=tool;down.depth=hit.distance;if(tool==='grab')down.list=near(hit.point,+size.value);else if(tool==='extrude'){const o=mirror?twin(hit.faceIndex):-1;down.ex=[extrude(hit)];if(o>=0&&!down.ex[0].faces.has(o*3))down.ex.push(extrude({faceIndex:o}))}else if(tool!=='move')dab(hit);render()};
-  r.domElement.onpointermove=e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;down.x=e.clientX;down.y=e.clientY;
+    snap();down.mode=tool;down.depth=hit.distance;if(tool==='grab')down.list=near(hit.point,+size.value);else if(tool==='extrude'){const o=mirror?twin(hit.faceIndex):-1;down.ex=[extrude(hit)];if(o>=0&&!down.ex[0].faces.has(o*3))down.ex.push(extrude({faceIndex:o}))}else if(tool!=='move'){if(painting())fine();dab(hit)}render()};
+  r.domElement.onpointermove=e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y,px=down.x,py=down.y;down.x=e.clientX;down.y=e.clientY;
     if(down.mode==='orbit'){yaw-=dx*.008;pitch=Math.max(-1.4,Math.min(1.4,pitch+dy*.008))}
     else{const k=2*down.depth*Math.tan(25*Math.PI/180)/box.clientHeight,d=V().setFromMatrixColumn(cm.matrixWorld,0).multiplyScalar(dx*k).addScaledVector(V().setFromMatrixColumn(cm.matrixWorld,1),-dy*k);
       if(axis>=0)for(let j=0;j<3;j++)if(j!==axis)d.setComponent(j,0);
@@ -301,6 +305,7 @@ function workshop(){if(ws){ws.hidden=false;return}
       else if(down.mode==='grab'){for(const{i,w,flip}of down.list)shift(i,w,flip);refresh(cur)}
       else if(down.mode==='drag'){for(const v of sel)shift(v*3,1);reflect(down.pr);refresh(cur)}
       else if(down.mode==='extrude'){const a=-dy*k;for(const x of down.ex)for(const v of x.ids)for(let j=0;j<3;j++)cur.p[v*3+j]+=x.n.getComponent(j)*a;refresh(cur)}
+      else if(painting()){const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/4));for(let s=1;s<=n;s++){const hit=cast_({clientX:px+dx*s/n,clientY:py+dy*s/n});if(hit&&hit.object===cur.mesh)dab(hit,true)}refresh(cur)}
       else{const hit=cast_(e);if(hit&&hit.object===cur.mesh)dab(hit)}}
     render()};
   r.domElement.onpointerup=r.domElement.onpointercancel=()=>down=null;
@@ -317,7 +322,8 @@ const newer=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true})>0
 const up=btn(null,'Update',null,'');up.hidden=true;$('run').before(up);
 const check=()=>{const base=UPDATE_URL?UPDATE_URL.replace(/\/?$/,'/'):'../';
   fetch(base+'version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!newer(j.version,VERSION))return;up.hidden=false;up.textContent='Update to '+j.version;
-    up.onclick=()=>{if(UPDATE_URL)window.open(base+'index.html#download');else{const u=new URL(location.href);u.searchParams.set('v',j.version);location.replace(u)}}}).catch(()=>{})};
+    up.onclick=()=>{if(UPDATE_URL){const win=window.chrome&&chrome.webview,url=base+'downloads/'+(window.CapyAndroid?'CapyScript-Studio.apk':'CapyScript-Studio-Windows.zip');
+      if(window.CapyAndroid)CapyAndroid.browse(url);else if(win&&window.capyBrowse)capyBrowse(url);else window.open(url,'_blank')}else{const u=new URL(location.href);u.searchParams.set('v',j.version);location.replace(u)}}}).catch(()=>{})};
 check();setInterval(check,600000);
 
 mode(false);

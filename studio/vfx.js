@@ -102,3 +102,33 @@ select{padding-right:22px!important;background-image:linear-gradient(45deg,trans
 input[type=range]{-webkit-appearance:none;appearance:none;background:transparent}input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--bd)}input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:18px;margin-top:-7px;background:var(--ac)}`;
 document.head.append(s);
 })();
+
+/* red mouse cursor: arrow, hand over clickable things, text bar in typing areas */
+(()=>{
+const cur=(path,x,y,fallback)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><path d="${path}" fill="#e00012" stroke="#fff" stroke-width="1.5"/></svg>`)}") ${x} ${y},${fallback}`;
+const s=document.createElement('style');s.textContent=`*{cursor:${cur('M3 2v17l4.5-4 3 7 3.5-1.5-3-6.5h6z',3,2,'auto')}!important}
+button,button *,select,summary,a,label,[role=button],input[type=range],input[type=color],input[type=checkbox],input[type=file],.os-icon{cursor:${cur('M8 2h3v8l9 2-1 10H9l-6-8 2-2 3 3z',9,2,'pointer')}!important}
+textarea,input:not([type]),input[type=text],input[type=number]{cursor:${cur('M7 2h10v3h-3.5v14H17v3H7v-3h3.5V5H7z',12,12,'text')}!important}`;
+document.head.append(s);
+})();
+
+/* "camera face NAME": camera follows and swings behind NAME's direction; hold right click to look around yourself. "camera stop facing" ends it */
+(()=>{
+const CF=/^\s*camera\s+(?:face\s+(\S+)|stop\s+facing)\s*$/i;
+const exec0=exec;exec=n=>{const m=n.cmd.match(CF);if(!m)return exec0(n);curLine=n.line;
+  if(m[1]&&!B(m[1]).length)return log('Line '+n.line+': nothing is called "'+m[1]+'"');parts.follow=m[1]?{name:m[1],last:null}:null};
+const check=analyze;analyze=src=>{const L=src.split('\n');return check(src).filter(x=>!CF.test(L[x.line-1]||''))};
+let held=false;
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{if(e.button===2||e.pointerType==='touch'){held=true;cv.setPointerCapture(e.pointerId)}});
+['pointerup','pointercancel','blur'].forEach(t=>addEventListener(t,()=>held=false));
+const near=(from,to,k)=>from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*k;
+const pre=preStep;preStep=dt=>{pre(dt);const f=parts.follow;if(!f||!dt)return;const b=B(f.name)[0];if(!b)return;
+  camT.lerp(b.p,Math.min(1,6*dt));
+  if(f.last){const dx=b.p.x-f.last.x,dz=b.p.z-f.last.z;
+    if(Math.hypot(dx,dz)/dt>1){const way=Math.atan2(dx,dz);b.m.rotation.set(0,near(b.m.rotation.y,way,Math.min(1,10*dt)),0);
+      const behind=way+Math.PI,off=Math.abs(Math.atan2(Math.sin(behind-az),Math.cos(behind-az)));
+      /* walking toward the camera does not spin it around */
+      if(!held&&off<2.4)az=near(az,behind,Math.min(1,1.8*dt))}}
+  f.last=b.p.clone();placeCam()};
+})();
