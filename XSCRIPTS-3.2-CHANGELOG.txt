@@ -1,0 +1,14 @@
+XScripts 3.2
+
+- Standardized app and studio branding to XScripts.
+- Replaced the app icon with the supplied cube logo on a transparent background.
+- Added a persistent Sharp UI / Smooth UI setting; Sharp is the default.
+- Standardized the studio interface to a monochrome black-and-white palette.
+- Preserved the existing scripting language, project storage, tutorial library, renderer, and XFiles pairing hooks.
+
+Compatibility note: this update deliberately avoids rewriting the physics engine or changing collision semantics without a full runtime regression test.
+
+Website packaging update:
+- Repaired XScripts download URLs to use the existing repository download filenames.
+- Added XFiles Android and Windows downloads to the website.
+- Kept existing project directory and source filenames stable for GitHub updates.
