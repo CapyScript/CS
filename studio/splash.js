@@ -1,0 +1,1 @@
+(()=>{if(/pick/.test(location.search))return;const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:9999;background:#fff;display:flex;align-items:center;justify-content:center';d.innerHTML='<img src="logo.png" alt="" style="width:min(60vmin,360px)">';document.body.append(d);d.onclick=()=>d.remove();setTimeout(()=>d.remove(),1500)})();

@@ -1,0 +1,31 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>XFiles</title><link rel="icon" href="icon.png">
+<style>
+*{box-sizing:border-box;border-radius:0;font:14px "Segoe UI",system-ui,sans-serif}
+html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:#fff;color:#111}
+header{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid #d9d9d9}header img{width:34px}header b{font-size:17px;flex:1}
+button,select,input,textarea{border:1px solid #ccc;background:#fff;color:#111;padding:7px}
+button.on,button:active{background:#111;color:#fff;border-color:#111}
+.r{display:flex;gap:4px;flex-wrap:wrap}.r>*{flex:1;min-width:0}
+main{flex:1;display:flex;flex-direction:column;gap:5px;min-height:0;padding:6px;background:#f7f7f7}[hidden]{display:none!important}
+textarea{flex:1;min-height:80px;font-family:ui-monospace,monospace;font-size:var(--fs,13px);resize:none}
+.list{flex:1;overflow:auto;background:#fff;border:1px solid #ccc}.list div{display:flex;gap:4px;padding:3px;border-bottom:1px solid #eee}.list button{border:0}.list button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis}.list div.sel{background:#ddd}
+footer{border-top:1px solid #d9d9d9;padding:4px 8px}
+</style>
+<header><img src="logo.png" alt=""><b>XFiles 3.2</b><button id="t0" class="on" onclick="tab(0)">Editor</button><button id="t1" onclick="tab(1)">Library</button><button id="t2" onclick="tab(2)">Device</button></header>
+<main id="m0">
+<div class="r"><button onclick="neu()">New</button><button onclick="IO.imp()">Import</button><button onclick="keep()">Save</button><button onclick="out()">Export</button></div>
+<div class="r"><input id="n" value="untitled.txt" aria-label="File name" style="flex:3"><select id="tp" aria-label="Template" onchange="tpl(this.value)"><option value="">Template</option><option>page.html</option><option>game.xs</option><option>script.lua</option><option>run.bat</option><option>data.json</option></select></div>
+<div class="r"><input id="f" placeholder="Find" aria-label="Find"><input id="rp" placeholder="Replace" aria-label="Replace"><button onclick="find()">Next</button><button onclick="repl()">All</button></div>
+<textarea id="a" spellcheck="false" placeholder="Type here"></textarea>
+<div class="r"><button id="hx" onclick="this.classList.toggle('on')">Hex</button><button onclick="size(-2)">A−</button><button onclick="size(2)">A+</button><button onclick="fmt()">Format JSON</button><button onclick="make('apk')">Make APK</button><button onclick="make('exe')">Make EXE</button></div>
+</main>
+<main id="m1" hidden><input id="q" placeholder="Search library" aria-label="Search library" oninput="window.list()"><div id="lib" class="list"></div></main>
+<main id="m2" hidden>
+<div class="r"><button onclick="upDir()">Up</button><button onclick="DV.home()">Open storage</button><button onclick="mkdir()">New folder</button><button onclick="putHere()">Save editor here</button></div>
+<div class="r"><input id="dq" placeholder="Search this folder" aria-label="Search this folder" oninput="dir()"><select id="so" aria-label="Sort" onchange="dir()"><option>Name</option><option>Size</option><option>Newest</option></select></div>
+<div id="path"></div><div id="dv" class="list"></div>
+<div class="r" id="acts" hidden><button onclick="act('edit')">Edit</button><button onclick="act('open')">Open with</button><button onclick="act('share')">Share</button><button onclick="act('lib')">To library</button><button onclick="act('ren')">Rename</button><button onclick="act('copy')">Copy</button><button onclick="act('move')">Move</button><button onclick="act('del')">Delete</button></div>
+<button id="paste" hidden onclick="paste()">Paste here</button>
+</main>
+<footer id="s"></footer>
+<script src="blobs.js"></script><script src="app.js"></script><script src="device.js"></script><script src="splash.js"></script>
